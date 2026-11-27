@@ -1,0 +1,62 @@
+# 01 — Business process (As-Is / To-Be)
+
+commerce-invoice-generator-web (Invoice Generator) คือโต๊ะร่างใบแจ้งหนี้ THB ฝั่ง client สำหรับฟรีแลนซ์หรือธุรกิจบริการขนาดเล็ก: แก้รายการ คำนวณ VAT/หัก ณ ที่จ่าย ดูตัวอย่างกระดาษ ก๊อปปี้ข้อความหรือพิมพ์ โดยเก็บร่างเดียวใน localStorage ไม่ใช่ใบกำกับภาษีตามกฎหมาย
+
+Last reviewed: 2026-11-28 · commit `d3b026b`
+
+## As-Is (จากโค้ดวันนี้)
+
+```mermaid
+flowchart TD
+  OPEN["เปิดหน้าเว็บ (render ด้วยค่าเริ่มต้น)"] --> RESTORE["useStoredState: อ่าน localStorage หลัง mount"]
+  RESTORE --> PARSE{"ร่างที่เก็บไว้ ผ่านการตรวจ/อัปเกรด?"}
+  PARSE -->|"ไม่ผ่านหรือไม่มี"| DEFAULT["ใช้ร่างเริ่มต้น"]
+  PARSE -->|"ผ่าน"| DRAFT["โหลดร่างเดิม"]
+  DEFAULT --> EDIT["แก้ผู้ส่ง ลูกค้า เลขที่ วันที่ และรายการ (อย่างน้อย 1 รายการ)"]
+  DRAFT --> EDIT
+  EDIT --> CALC["invoiceTotals: ปริมาณ/ราคาติดลบหรือไม่ใช่ตัวเลข = 0, ปัดครึ่งขึ้นเป็นสตางค์"]
+  CALC --> TAX["VAT 7% (ถ้าเปิด), หัก ณ ที่จ่าย 1/2/3/5% ของยอดก่อน VAT"]
+  TAX --> PAPER["แสดงตัวอย่างกระดาษ: ยอดชำระ = ยอดก่อน VAT + VAT - หัก ณ ที่จ่าย"]
+  EDIT -->|"autosave"| SAVE["เขียน localStorage (storage เต็ม/ถูกบล็อก: ทำงานต่อในหน่วยความจำ)"]
+  PAPER --> COPY["Copy เป็นข้อความ: clipboard (ถูกบล็อก: แจ้งผู้ใช้)"]
+  PAPER --> PRINT["window.print: พิมพ์/บันทึก PDF ด้วย print stylesheet"]
+  MCP["POST /api/mcp (lib/mcp.ts)"] --> INFO["tool เดียว get_app_info; tool/method อื่นได้ JSON-RPC error"]
+```
+
+Sources: `app/page.tsx`, `lib/invoice.ts`, `lib/use-stored-state.ts`, `lib/mcp.ts`, `app/api/mcp/route.ts`, `PRODUCT.md`, `docs/UPGRADE-PLAN.md`
+
+ข้อเท็จจริงจากโค้ด/เอกสาร:
+
+- ไม่มีบัญชี การส่งอีเมล การชำระเงิน หรือการส่งข้อมูลออกจากเบราว์เซอร์; ไม่มี tax ID/สาขา/ใบกำกับภาษี
+- error ฝั่งเว็บและ server ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`lib/sentry.ts`); `PRODUCT.md` ว่าตั้งบน Vercel แล้ว แต่ใช้ได้เมื่อ deploy ครั้งถัดไป [ต้องยืนยัน]
+- ยอดเกินประมาณ 9e13 บาท สูญเสียความละเอียดสตางค์ (`docs/UPGRADE-PLAN.md` backlog P2)
+
+## To-Be (`docs/UPGRADE-PLAN.md` §Backlog)
+
+```mermaid
+flowchart TD
+  OPEN["เปิดหน้าเว็บ"] --> RESTORE["อ่านหลายร่างจาก localStorage"]
+  RESTORE --> EDIT["แก้ร่างที่เลือก (มี due date / payment terms)"]
+  EDIT --> CALC["invoiceTotals (จำกัดยอดหรือใช้สตางค์เป็นจำนวนเต็ม)"]
+  CALC --> PAPER["ตัวอย่างกระดาษ"]
+  EDIT -->|"autosave"| SAVE["เขียน localStorage หลายร่าง"]
+  PAPER --> COPY["Copy ข้อความ"]
+  PAPER --> PRINT["พิมพ์/บันทึก PDF"]
+  SMOKE["Playwright smoke: แก้รายการ, copy, print view"] --> PAPER
+```
+
+Sources: `docs/UPGRADE-PLAN.md`
+
+## Gap
+
+| ID | As-Is → To-Be | Status | Owner | Evidence |
+|---|---|---|---|---|
+| G1 | Vercel Git link ชี้ repo ชื่อเก่า push `main` จึงไม่ deploy (deploy ด้วย CLI เท่านั้น) → owner เชื่อม Vercel Git กับ repo นี้ | todo | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9) |
+| G2 | เก็บร่างเดียว → หลายร่างที่บันทึกไว้ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
+| G3 | ไม่มี Playwright smoke test (แก้รายการ, copy, print view) → เพิ่ม | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G4 | ไม่มีกำหนดชำระ/เงื่อนไขการชำระ → เพิ่มฟิลด์ due date / payment terms | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
+| G5 | ยอดเกิน ~9e13 บาทสูญเสียความละเอียดสตางค์ → จำกัดอินพุตหรือใช้สตางค์จำนวนเต็ม | todo | claude | `docs/UPGRADE-PLAN.md` §Done pass 3 (backlog P2) |
+
+## Open questions
+
+- commit หลัง CVE patch (tests, Sentry, stamp layout) ยังไม่ deploy ตาม `PRODUCT.md` [ต้องยืนยัน]
