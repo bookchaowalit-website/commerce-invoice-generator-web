@@ -28,7 +28,7 @@ draft, and a portfolio visitor looking at a careful small tool.
 
 - Not a Thai tax invoice (no tax ID, branch or receipt fields); VAT and withholding are arithmetic aids.
 - One draft only; no invoice history, numbering sequence, due dates or payment terms.
-- No account, sharing, sync, e-mail or payment action. Nothing leaves the browser.
+- No account, sharing, sync, e-mail or payment action. Drafts are saved only in this browser; the app has no server of its own for them.
 
 ## Live URL and deploy state
 
