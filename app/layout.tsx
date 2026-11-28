@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   authors: [{ name: "Bookchaowalit", url: "https://bookchaowalit.com" }],
   openGraph: { type: "website", url: "/", siteName: "Bookchaowalit", title: "Ledger | THB invoice draft", description: "A local THB invoice draft desk. Nothing leaves the browser.", ...SOCIAL_CARD.openGraph },
-  twitter: { title: "Ledger | THB invoice draft", description: "A local THB invoice draft desk. Nothing leaves the browser.", ...SOCIAL_CARD.twitter },
+  twitter: SOCIAL_CARD.twitter,
   robots: { index: true, follow: true },
 };
 
