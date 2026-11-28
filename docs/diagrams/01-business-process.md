@@ -29,7 +29,7 @@ Sources: `app/page.tsx`, `lib/invoice.ts`, `lib/use-stored-state.ts`, `lib/mcp.t
 
 - ไม่มีบัญชี การส่งอีเมล การชำระเงิน หรือการส่งข้อมูลร่างออกจากเบราว์เซอร์ (ร่างอยู่ใน localStorage); ข้อยกเว้นเดียวคือรายงาน error ไป Sentry เมื่อตั้ง DSN; ไม่มี tax ID/สาขา/ใบกำกับภาษี
 - error ฝั่งเว็บและ server ไป Sentry เมื่อมี `NEXT_PUBLIC_SENTRY_DSN` (`lib/sentry.ts`; `beforeSend` ลบ request, user, breadcrumbs, extra, contexts ที่ไม่อยู่ใน allowlist, tags.url, frame vars และตัด query string); `PRODUCT.md` ว่าตั้งบน Vercel แล้ว แต่ใช้ได้เมื่อ deploy ครั้งถัดไป [ต้องยืนยัน]
-- CI (`ci.yml`) ไม่มีขั้น deploy; deploy แยกต่างหาก (ดู G1)
+- CI (`ci.yml`) ไม่มีขั้น deploy; deploy แยกต่างหากผ่าน Vercel Git link ของ `main` (ตรวจ 2026-11-28, ดู G1); production = main HEAD 0e32276 (deploy ผ่าน Vercel Git)
 - `roundSatang` ปัดที่ 15 หลักนัยสำคัญของยอดเป็นสตางค์ จึงเริ่มสูญเสียความละเอียดสตางค์ที่ประมาณ 1e13 บาท (เช่น 10,000,000,000,000.01 ได้ 10,000,000,000,000) ก่อนเพดานจำนวนเต็มของ JavaScript (`lib/invoice.ts`)
 
 ## To-Be (`docs/UPGRADE-PLAN.md` §Backlog)
@@ -52,7 +52,7 @@ Sources: `docs/UPGRADE-PLAN.md`
 
 | ID | As-Is → To-Be | Status | Owner | Evidence |
 |---|---|---|---|---|
-| G1 | Vercel Git link ชี้ repo ชื่อเก่า push `main` จึงไม่ deploy (deploy ด้วย CLI เท่านั้น) → owner เชื่อม Vercel Git กับ repo นี้ | todo | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9) |
+| G1 | Vercel Git link ชี้ repo ชื่อเก่า push `main` จึงไม่ deploy (deploy ด้วย CLI เท่านั้น) → owner เชื่อม Vercel Git กับ repo นี้ | done | owner | `PRODUCT.md` §Live URL and deploy state (owner action D9); Vercel API 2026-11-28: project `bookchaowalit-invoice-generator-frontend` Git link → `bookchaowalit-website/commerce-invoice-generator-web`, production branch `main` |
 | G2 | เก็บร่างเดียว → หลายร่างที่บันทึกไว้ | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P1 |
 | G3 | ไม่มี Playwright smoke test (แก้รายการ, copy, print view) → เพิ่ม | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
 | G4 | ไม่มีกำหนดชำระ/เงื่อนไขการชำระ → เพิ่มฟิลด์ due date / payment terms | todo | claude | `docs/UPGRADE-PLAN.md` §Backlog P2 |
@@ -60,4 +60,4 @@ Sources: `docs/UPGRADE-PLAN.md`
 
 ## Open questions
 
-- commit หลัง CVE patch (tests, Sentry, stamp layout) ยังไม่ deploy ตาม `PRODUCT.md` [ต้องยืนยัน]
+- เรื่อง deploy ไม่มีคำถามค้าง: Vercel Git link ชี้ repo นี้ branch `main` (ตรวจ 2026-11-28) production = main HEAD 0e32276
