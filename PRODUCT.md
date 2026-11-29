@@ -33,10 +33,9 @@ draft, and a portfolio visitor looking at a careful small tool.
 ## Live URL and deploy state
 
 - Live: https://invoice-generator.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-invoice-generator-frontend` is deployed by CLI only. Its Git link names the old
-  repository (`bookchaowalit/bookchaowalit-invoice-generator-frontend`), so a push to `main` does not deploy. The last
-  production deploy is the CVE patch (2026-10-23 12:06, CLI, commit 62ddaa6); later commits (tests, Sentry, the
-  stamp layout fix) stay undeployed until the owner reconnects Vercel Git to this repository (owner action D9).
+- The Vercel project `bookchaowalit-invoice-generator-frontend` is Git-linked to this repository with production
+  branch `main`, so a push to `main` starts a production deploy (production updates once the build succeeds) (verified 2026-11-28 via the Vercel API). Production was at `main` HEAD
+  0e32276 on that date (last deploy made via Vercel Git). CI and the Vercel deploy run separately.
 - `NEXT_PUBLIC_SENTRY_DSN` is set on the Vercel project (Sentry project `commerce-invoice-generator-web`, org
   `personal-yu0`); it takes effect on the next deploy.
 

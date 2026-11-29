@@ -4,7 +4,7 @@ A browser-only THB invoice draft desk: edit sender, client, invoice number, issu
 preview beside the form shows live totals with optional 7% VAT and withholding tax. One draft is autosaved in
 `localStorage`. It is not a Thai tax invoice and has no account, sharing or payment.
 
-Live: https://invoice-generator.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://invoice-generator.bookchaowalit.com (Vercel project Git-linked to `main`, a push to `main` starts a deploy; see `PRODUCT.md`).
 
 ## What it does
 
