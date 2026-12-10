@@ -58,10 +58,24 @@ export function formatTHB(amount: number): string {
   return "฿" + amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
+const issueDateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/**
+ * The one way an issue date is written (invoice preview, copied text, and the hint under the date input):
+ * "2026-12-10" → "10 Dec 2026". Month names, never numeric dd/mm or mm/dd, so it cannot be misread. A value that
+ * is not a real calendar date (including "2026-02-31") is returned as typed.
+ */
+export function formatIssueDate(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return iso;
+  return issueDateFormat.format(date);
+}
+
 export function invoiceText(draft: Draft): string {
   return [
     "INVOICE / THB" + (draft.number ? " / " + draft.number : ""),
-    ...(draft.issued ? ["Issued: " + draft.issued] : []),
+    ...(draft.issued ? ["Issued: " + formatIssueDate(draft.issued)] : []),
     "From: " + draft.from,
     "Bill to: " + draft.to,
     ...draft.lines.map((line) => `${line.desc || "Untitled line"} × ${toAmount(line.qty)} @ ${formatTHB(toAmount(line.price))} — ${formatTHB(lineTotal(line))}`),
