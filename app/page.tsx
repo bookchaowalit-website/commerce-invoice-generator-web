@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppFoot, AppTop, PlusIcon } from "@/components/app-shell";
-import { formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
+import { formatIssueDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
 import { useStoredState } from "@/lib/use-stored-state";
 
 const INITIAL_DRAFT: Draft = {
@@ -22,13 +22,6 @@ const INITIAL_DRAFT: Draft = {
 function todayIso(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** "2026-11-19" → "19 Nov 2026"; anything else is shown as typed. */
-function formatIssued(iso: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
-  const date = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(date.getTime()) ? iso : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 function createId(): string {
@@ -172,7 +165,11 @@ export default function Home() {
                 <label className="as-field" htmlFor="from">From<input id="from" value={draft.from} autoComplete="organization" onChange={(event) => set({ from: event.target.value })} /></label>
                 <label className="as-field" htmlFor="to">Bill to<input id="to" value={draft.to} onChange={(event) => set({ to: event.target.value })} /></label>
                 <label className="as-field" htmlFor="number">Invoice no.<input id="number" value={draft.number} onChange={(event) => set({ number: event.target.value })} /></label>
-                <label className="as-field" htmlFor="issued">Issue date<input id="issued" type="date" value={draft.issued} onChange={(event) => set({ issued: event.target.value })} /></label>
+                <div className="iv-date">
+                  <label className="as-field" htmlFor="issued">Issue date<input id="issued" type="date" aria-describedby="issued-hint" value={draft.issued} onChange={(event) => set({ issued: event.target.value })} /></label>
+                  {/* The browser shows the date as mm/dd or dd/mm by locale; this repeats it the way the invoice does. */}
+                  <small id="issued-hint" className="iv-date-hint">{draft.issued ? <>Shown on the invoice as <time dateTime={draft.issued}>{formatIssueDate(draft.issued)}</time></> : "No date on the invoice yet"}</small>
+                </div>
               </div>
             </section>
 
@@ -218,7 +215,7 @@ export default function Home() {
           <aside id="invoice" className="iv-paper" aria-label="Invoice preview" tabIndex={-1}>
             <div className="iv-paper-top">
               <strong>Invoice</strong>
-              <span>{draft.number || "Draft"}{draft.issued ? <> · <time dateTime={draft.issued}>{formatIssued(draft.issued)}</time></> : null}</span>
+              <span>{draft.number || "Draft"}{draft.issued ? <> · <time dateTime={draft.issued}>{formatIssueDate(draft.issued)}</time></> : null}</span>
             </div>
             <dl className="iv-parties">
               <div><dt>From</dt><dd>{draft.from || "Unnamed sender"}</dd></div>

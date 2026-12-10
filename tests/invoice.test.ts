@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTHB, invoiceText, invoiceTotal, invoiceTotals, lineTotal, parseDraft, toAmount, type Draft } from "@/lib/invoice";
+import { formatIssueDate, formatTHB, invoiceText, invoiceTotal, invoiceTotals, lineTotal, parseDraft, toAmount, type Draft } from "@/lib/invoice";
 
 describe("amounts", () => {
   it("coerces invalid or negative input to zero", () => {
@@ -20,10 +20,40 @@ describe("amounts", () => {
   });
 });
 
+describe("formatIssueDate", () => {
+  it("writes the date with a month name, day first, so dd/mm and mm/dd cannot be confused", () => {
+    expect(formatIssueDate("2026-12-10")).toBe("10 Dec 2026");
+    expect(formatIssueDate("2026-01-05")).toBe("5 Jan 2026");
+    expect(formatIssueDate("2026-09-30")).toBe("30 Sept 2026");
+  });
+
+  it("gives the same text whatever timezone the runtime is in", () => {
+    const zones = ["UTC", "Asia/Bangkok", "America/Los_Angeles", "Pacific/Kiritimati"];
+    const original = process.env.TZ;
+    try {
+      for (const zone of zones) {
+        process.env.TZ = zone;
+        expect(formatIssueDate("2026-12-01")).toBe("1 Dec 2026");
+        expect(formatIssueDate("2026-03-31")).toBe("31 Mar 2026");
+      }
+    } finally {
+      if (original === undefined) delete process.env.TZ;
+      else process.env.TZ = original;
+    }
+  });
+
+  it("returns anything that is not a real calendar date as typed", () => {
+    expect(formatIssueDate("")).toBe("");
+    expect(formatIssueDate("12/10/2026")).toBe("12/10/2026");
+    expect(formatIssueDate("2026-02-31")).toBe("2026-02-31");
+    expect(formatIssueDate("2026-13-01")).toBe("2026-13-01");
+  });
+});
+
 describe("invoiceText", () => {
   it("renders a plain-text invoice", () => {
     const draft: Draft = { number: "INV-001", issued: "2026-09-30", from: "Me", to: "You", lines: [{ id: "1", desc: "Work", qty: 2, price: 1000 }], vat: false, wht: 0 };
-    expect(invoiceText(draft)).toBe("INVOICE / THB / INV-001\nIssued: 2026-09-30\nFrom: Me\nBill to: You\nWork × 2 @ ฿1,000 — ฿2,000\nTotal: ฿2,000");
+    expect(invoiceText(draft)).toBe("INVOICE / THB / INV-001\nIssued: 30 Sept 2026\nFrom: Me\nBill to: You\nWork × 2 @ ฿1,000 — ฿2,000\nTotal: ฿2,000");
   });
 });
 

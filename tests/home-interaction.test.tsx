@@ -56,6 +56,19 @@ describe("draft", () => {
     expect($(".iv-paper-top time")).toBeNull();
   });
 
+  it("shows under the date input the same date the invoice prints", () => {
+    const issued = $<HTMLInputElement>("#issued")!;
+    expect($(".iv-date-hint")!.textContent).toContain(`Shown on the invoice as`);
+    expect($("#issued")!.getAttribute("aria-describedby")).toBe("issued-hint");
+    type(issued, "2026-12-10");
+    const hint = $("#issued-hint time")!;
+    expect(hint.textContent).toBe("10 Dec 2026");
+    expect(hint.getAttribute("datetime")).toBe("2026-12-10");
+    expect($(".iv-paper-top time")!.textContent).toBe(hint.textContent);
+    type(issued, "");
+    expect($(".iv-date-hint")!.textContent).toBe("No date on the invoice yet");
+  });
+
   it("keeps a saved draft's empty date empty after a reload (only a new draft is dated today)", async () => {
     await flush();
     const saved = JSON.parse(localStorage.getItem("invoice-generator-draft-v2")!);
