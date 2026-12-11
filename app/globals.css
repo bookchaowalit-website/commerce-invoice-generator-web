@@ -84,7 +84,86 @@ html { scroll-padding-top: 64px; }
   .iv-paper { box-shadow: none; border: 0; }
 }
 
-/* Thai face first in the body stack (see layout.tsx); the shell token stays in app-shell.css. */
-.as { font-family: var(--font-thai), var(--as-font); }
+/* Plex Sans first, Noto Sans Thai for Thai and the THB sign (see layout.tsx). */
+.as { font-family: var(--font-plex), var(--font-thai), var(--as-font); }
 /* The way back on the not-found page is a 44px touch target. */
 .iv-back { display: inline-flex; align-items: center; min-height: 44px; }
+
+/*
+ * Stationery ledger identity (2026-12-11, DESIGN.md): ink navy on cool white, red and blue accounting
+ * rules, square paper edges, Plex Mono for every amount. These override the shared App shell tokens
+ * here; app-shell.css stays a byte-identical copy.
+ * Contrast (light / dark): --as-fg on --as-bg 14.2 / 15.9; --as-muted 6.4 / 8.5; --as-accent 7.1 / 9.3;
+ * --as-danger 5.9 / 8.6; button text 16.0 / 15.9; field edges 3.9 / 4.3 on the surface. The blue rule is
+ * decorative (2.7:1); the red rule is 5.2 / 5.4.
+ */
+:root {
+  --as-bg: #eef2f7; --as-surface: #ffffff; --as-fg: #14213d; --as-muted: #4a5874; --as-line: #c6d0dd; --as-field-line: #74829a;
+  --as-hover: rgb(20 33 61 / 6%); --as-selected: #e2e8f1; --as-accent: #1f4f99; --as-button: #14213d; --as-button-hover: #23345c; --as-focus: #1f4f99; --as-danger: #b3202a;
+  --as-shadow: none;
+  --iv-red: #c8373f; --iv-blue: #7f9fcf; --iv-button-fg: #ffffff; --iv-under: #d5dde8;
+  --iv-mono: var(--font-plex-mono), var(--font-thai), ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --as-bg: #0a1120; --as-surface: #111a2c; --as-fg: #e7ecf4; --as-muted: #a2afc4; --as-line: #28354e; --as-field-line: #6f7f9c;
+    --as-hover: rgb(231 236 244 / 7%); --as-selected: #1b2640; --as-accent: #93b8f2; --as-button: #e7ecf4; --as-button-hover: #c9d4e6; --as-focus: #93b8f2; --as-danger: #ff8f86;
+    --iv-red: #e06a6f; --iv-blue: #5b7fb8; --iv-button-fg: #0a1120; --iv-under: #1b2640;
+  }
+}
+
+/* Top bar: a ledger head with a navy rule over a thin red one. */
+.as-top { background: var(--as-surface); border-bottom: 2px solid var(--as-fg); box-shadow: 0 2px 0 var(--as-surface), 0 4px 0 var(--iv-red); }
+.as-brand { font-family: var(--iv-mono); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 15px; }
+.as-brand small { font-family: var(--font-plex), var(--font-thai), sans-serif; letter-spacing: 0; text-transform: none; }
+.as-top nav a { border-radius: 4px; }
+
+/* Head */
+.iv-head h1 { font-weight: 600; letter-spacing: -.01em; }
+.iv-summary { border: 1px solid var(--as-fg); border-radius: 2px; background: var(--as-surface); box-shadow: 4px 4px 0 var(--iv-under); }
+.iv-summary span { text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.iv-summary strong { font-family: var(--iv-mono); font-weight: 600; }
+
+/* Form cards: ledger sheets with a red double margin rule on the left and a blue rule under the title. */
+.iv-form .as-composer { border: 1px solid var(--as-line); border-left: 4px double var(--iv-red); border-radius: 2px; box-shadow: none; padding-left: 18px; }
+.iv-title { padding-bottom: 8px; border-bottom: 1px solid var(--iv-blue); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.as-field input, .as-field textarea, .as-field select { border-radius: 3px; background: var(--as-surface); }
+.as-field input[type="number"], #number, #issued { font-family: var(--iv-mono); }
+.iv-line { border-bottom: 1px solid var(--iv-blue); }
+.iv-line-foot span { font-family: var(--iv-mono); font-weight: 500; }
+
+/* Buttons: square stationery tabs. */
+.as-button { border-radius: 3px; color: var(--iv-button-fg); letter-spacing: .01em; }
+.as-plain { border-radius: 3px; }
+
+/* The invoice preview: a sheet torn off a pad. A perforated, zig-zag top edge, a red margin rule,
+   blue rules under each line and amounts in Plex Mono. The edge is drawn in the page colour, so it
+   needs no image and follows the theme. */
+.iv-paper { position: relative; padding-top: 38px; border: 0; border-radius: 0 0 2px 2px; box-shadow: 0 1px 0 var(--as-line), 5px 5px 0 var(--iv-under); background:
+  linear-gradient(90deg, transparent 18px, var(--iv-red) 18px, var(--iv-red) 19px, transparent 19px, transparent 22px, var(--iv-red) 22px, var(--iv-red) 23px, transparent 23px) 0 0 / 100% 100% no-repeat,
+  var(--as-surface); padding-left: 40px; }
+.iv-paper::before { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 16px; background:
+  linear-gradient(135deg, var(--as-bg) 8px, transparent 8px) 0 0 / 16px 16px repeat-x,
+  linear-gradient(225deg, var(--as-bg) 8px, transparent 8px) 0 0 / 16px 16px repeat-x; }
+.iv-paper::after { content: ""; position: absolute; top: 20px; right: 12px; left: 12px; border-top: 2px dotted var(--as-line); }
+.iv-paper-top { border-bottom: 2px solid var(--as-fg); }
+.iv-paper-top strong { font-weight: 600; letter-spacing: .16em; text-transform: uppercase; font-size: 20px; }
+.iv-paper-top span { font-family: var(--iv-mono); font-size: 13px; }
+.iv-paper-lines li { border-bottom: 1px solid var(--iv-blue); }
+.iv-paper-lines b, .iv-taxes dd { font-family: var(--iv-mono); font-weight: 500; }
+.iv-total { border-top: 3px double var(--as-fg); }
+.iv-total strong { font-family: var(--iv-mono); font-weight: 600; }
+.iv-paper-note { font-family: var(--iv-mono); font-size: 12px; }
+@media (max-width: 560px) { .iv-paper { padding: 30px 16px 20px 34px; background-position: -6px 0, 0 0; } }
+@media (forced-colors: active) { .iv-paper::before, .iv-paper::after { display: none; } }
+@media print {
+  /* Paper is white with dark ink whatever the OS theme (these come after the dark set above). */
+  :root {
+    color-scheme: light;
+    --as-bg: #ffffff; --as-surface: #ffffff; --as-fg: #14213d; --as-muted: #4a5874; --as-line: #c6d0dd; --as-field-line: #74829a;
+    --as-accent: #1f4f99; --as-focus: #1f4f99; --as-danger: #b3202a; --as-button: #14213d; --iv-button-fg: #ffffff;
+    --iv-red: #c8373f; --iv-blue: #7f9fcf; --iv-under: transparent;
+  }
+  .iv-paper { box-shadow: none; }
+  .iv-paper::before, .iv-paper::after { display: none; }
+}
