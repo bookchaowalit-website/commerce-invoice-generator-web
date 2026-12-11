@@ -152,7 +152,7 @@ export default function Home() {
           </div>
           <a className="iv-summary" href="#invoice">
             <span>Total due</span>
-            <strong>{formatTHB(totals.due)}</strong>
+            <strong lang="th">{formatTHB(totals.due)}</strong>
             <small>View invoice</small>
           </a>
         </div>
@@ -183,7 +183,7 @@ export default function Home() {
                       <label className="as-field">Qty<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.qty} onChange={(event) => updateLine(line.id, { qty: toAmount(event.target.value) })} /></label>
                       <label className="as-field">Rate (THB)<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.price} onChange={(event) => updateLine(line.id, { price: toAmount(event.target.value) })} /></label>
                       <div className="iv-line-foot">
-                        <span>{formatTHB(lineTotal(line))}</span>
+                        <span lang="th">{formatTHB(lineTotal(line))}</span>
                         <button type="button" className="as-plain as-danger" aria-label={`Remove ${line.desc || `item ${index + 1}`}`} onClick={(event) => removeLine(line, event.detail === 0)}>Remove</button>
                       </div>
                     </li>
@@ -222,17 +222,17 @@ export default function Home() {
               <div><dt>Bill to</dt><dd>{draft.to || "Unnamed client"}</dd></div>
             </dl>
             <ul className="iv-paper-lines">
-              {draft.lines.map((line) => <li key={line.id}><span>{line.desc || "Untitled line"} <small>× {line.qty}</small></span><b>{formatTHB(lineTotal(line))}</b></li>)}
+              {draft.lines.map((line) => <li key={line.id}><span>{line.desc || "Untitled line"} <small>× {line.qty}</small></span><b lang="th">{formatTHB(lineTotal(line))}</b></li>)}
               {draft.lines.length === 0 ? <li className="iv-paper-empty">Add a line to begin.</li> : null}
             </ul>
             {draft.vat || draft.wht > 0 ? (
               <dl className="iv-taxes">
-                <div><dt>Subtotal</dt><dd>{formatTHB(totals.subtotal)}</dd></div>
-                {draft.vat ? <div><dt>VAT {VAT_RATE}%</dt><dd>{formatTHB(totals.vat)}</dd></div> : null}
-                {draft.wht > 0 ? <div><dt>Withholding tax {draft.wht}%</dt><dd>−{formatTHB(totals.wht)}</dd></div> : null}
+                <div><dt>Subtotal</dt><dd lang="th">{formatTHB(totals.subtotal)}</dd></div>
+                {draft.vat ? <div><dt>VAT {VAT_RATE}%</dt><dd lang="th">{formatTHB(totals.vat)}</dd></div> : null}
+                {draft.wht > 0 ? <div><dt>Withholding tax {draft.wht}%</dt><dd lang="th">−{formatTHB(totals.wht)}</dd></div> : null}
               </dl>
             ) : null}
-            <div className="iv-total"><span>Total due</span><strong>{formatTHB(totals.due)}</strong></div>
+            <div className="iv-total"><span>Total due</span><strong lang="th">{formatTHB(totals.due)}</strong></div>
             <p className="iv-paper-note">Prepared in the browser · not shared</p>
           </aside>
         </div>
