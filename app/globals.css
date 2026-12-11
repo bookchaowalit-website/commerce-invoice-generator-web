@@ -81,3 +81,8 @@ html { scroll-padding-top: 64px; }
   .iv-layout { display: block; }
   .iv-paper { position: static; box-shadow: none; border: 0; }
 }
+
+/* Thai face first in the body stack (see layout.tsx); the shell token stays in app-shell.css. */
+.as { font-family: var(--font-thai), var(--as-font); }
+/* The way back on the not-found page is a 44px touch target. */
+.iv-back { display: inline-flex; align-items: center; min-height: 44px; }
