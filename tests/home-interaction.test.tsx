@@ -157,6 +157,13 @@ describe("lines", () => {
 });
 
 describe("copy and print", () => {
+  it("keeps copy and print with the invoice preview, not under the form", () => {
+    const side = $("#invoice")!.parentElement!;
+    expect(side.contains(button("Copy invoice text"))).toBe(true);
+    expect(side.contains(button("Print or save PDF"))).toBe(true);
+    expect($(".iv-form")!.contains(button("Copy invoice text"))).toBe(false);
+  });
+
   it("copies the text, reports a blocked clipboard, and prints", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });

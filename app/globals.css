@@ -29,7 +29,8 @@ html { scroll-padding-top: 64px; }
 .as-field select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--as-field-line); border-radius: 10px; background: var(--as-bg); font-size: 16px; font-weight: 400; }
 .as-field select:focus-visible { outline: 3px solid var(--as-focus); outline-offset: 0; }
 .iv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.iv-paper { position: sticky; top: 68px; display: grid; gap: 16px; padding: 24px; border: 1px solid var(--as-line); border-radius: 18px; background: var(--as-surface); box-shadow: var(--as-shadow); scroll-margin-top: 68px; }
+.iv-side { position: sticky; top: 68px; display: grid; gap: 12px; min-width: 0; }
+.iv-paper { display: grid; gap: 16px; padding: 24px; border: 1px solid var(--as-line); border-radius: 18px; background: var(--as-surface); box-shadow: var(--as-shadow); scroll-margin-top: 68px; }
 .iv-paper:focus { outline: none; }
 .iv-paper-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 12px; border-bottom: 2px solid var(--as-fg); }
 .iv-paper-top strong { font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
@@ -54,7 +55,7 @@ html { scroll-padding-top: 64px; }
 
 @media (max-width: 899px) {
   .iv-layout { grid-template-columns: minmax(0, 1fr); }
-  .iv-paper { position: static; }
+  .iv-side { position: static; }
 }
 @media (max-width: 560px) {
   .iv-grid, .iv-parties { grid-template-columns: 1fr; }
@@ -76,10 +77,11 @@ html { scroll-padding-top: 64px; }
     --as-green: #136c2e; --as-green-bg: #e3f5e8; --as-amber: #8a5300; --as-amber-bg: #fdf0d5; --as-grey: #515154; --as-grey-bg: #ececf0;
     --as-red: #b3261e; --as-red-bg: #fde8e6; --as-shadow: none;
   }
-  .as-top, .as-foot, .as-skip, .iv-head, .iv-form, .as-toast { display: none !important; }
+  .as-top, .as-foot, .as-skip, .iv-head, .iv-form, .iv-actions, .as-toast { display: none !important; }
   .iv-page { padding: 0; }
   .iv-layout { display: block; }
-  .iv-paper { position: static; box-shadow: none; border: 0; }
+  .iv-side { position: static; display: block; }
+  .iv-paper { box-shadow: none; border: 0; }
 }
 
 /* Thai face first in the body stack (see layout.tsx); the shell token stays in app-shell.css. */
