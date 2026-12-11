@@ -205,13 +205,10 @@ export default function Home() {
               </label>
             </section>
 
-            <div className="iv-actions">
-              <button className="as-button" type="button" onClick={copyInvoice}>{copyState === "copied" ? "Copied text" : copyState === "failed" ? "Copy blocked" : "Copy invoice text"}</button>
-              <button className="as-plain" type="button" onClick={() => window.print()}>Print or save PDF</button>
-            </div>
             <p className="as-note">A local preview, not a tax filing system or shared accounting service. VAT and withholding lines are arithmetic aids; they do not make this a Thai tax invoice.</p>
           </div>
 
+          <div className="iv-side">
           <aside id="invoice" className="iv-paper" aria-label="Invoice preview" tabIndex={-1}>
             <div className="iv-paper-top">
               <strong>Invoice</strong>
@@ -235,6 +232,12 @@ export default function Home() {
             <div className="iv-total"><span>Total due</span><strong lang="th">{formatTHB(totals.due)}</strong></div>
             <p className="iv-paper-note">Prepared in the browser · not shared</p>
           </aside>
+            {/* Copy and print sit with the invoice they act on, not under the form. */}
+            <div className="iv-actions" role="group" aria-label="Invoice actions">
+              <button className="as-button" type="button" onClick={copyInvoice}>{copyState === "copied" ? "Copied text" : copyState === "failed" ? "Copy blocked" : "Copy invoice text"}</button>
+              <button className="as-plain" type="button" onClick={() => window.print()}>Print or save PDF</button>
+            </div>
+          </div>
         </div>
       </main>
 
