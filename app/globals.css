@@ -85,7 +85,7 @@ html { scroll-padding-top: 64px; }
 }
 
 /* Plex Sans first, Noto Sans Thai for Thai and the THB sign (see layout.tsx). */
-.as { font-family: var(--font-plex), var(--font-thai), var(--as-font); }
+.as { font-family: var(--as-font); }
 /* The way back on the not-found page is a 44px touch target. */
 .iv-back { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -103,6 +103,8 @@ html { scroll-padding-top: 64px; }
   --as-shadow: none;
   --iv-red: #c8373f; --iv-blue: #7f9fcf; --iv-button-fg: #ffffff; --iv-under: #d5dde8;
   --iv-mono: var(--font-plex-mono), var(--font-thai), ui-monospace, monospace;
+  /* The shell's own stack names a font variable this app does not load; an unresolved variable would void the whole stack. */
+  --as-font: var(--font-plex), var(--font-thai), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -135,6 +137,8 @@ html { scroll-padding-top: 64px; }
 /* Buttons: square stationery tabs. */
 .as-button { border-radius: 3px; color: var(--iv-button-fg); letter-spacing: .01em; }
 .as-plain { border-radius: 3px; }
+/* The toast is dark in both themes: its focus ring uses the toast's own light blue, not the page's navy. */
+.as-toast :focus-visible { outline-color: #64d2ff; }
 
 /* The invoice preview: a sheet torn off a pad. A perforated, zig-zag top edge, a red margin rule,
    blue rules under each line and amounts in Plex Mono. The edge is drawn in the page colour, so it
@@ -151,11 +155,16 @@ html { scroll-padding-top: 64px; }
 .iv-paper-top span { font-family: var(--iv-mono); font-size: 13px; }
 .iv-paper-lines li { border-bottom: 1px solid var(--iv-blue); }
 .iv-paper-lines b, .iv-taxes dd { font-family: var(--iv-mono); font-weight: 500; }
-.iv-total { border-top: 3px double var(--as-fg); }
-.iv-total strong { font-family: var(--iv-mono); font-weight: 600; }
+/* A long total drops under its label and breaks inside the sheet instead of widening the page. */
+.iv-total { flex-wrap: wrap; border-top: 3px double var(--as-fg); }
+.iv-total strong { min-width: 0; margin-left: auto; font-family: var(--iv-mono); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .iv-paper-note { font-family: var(--iv-mono); font-size: 12px; }
 @media (max-width: 560px) { .iv-paper { padding: 30px 16px 20px 34px; background-position: -6px 0, 0 0; } }
-@media (forced-colors: active) { .iv-paper::before, .iv-paper::after { display: none; } }
+@media (forced-colors: active) {
+  /* The gradient and shadow are not drawn here, so the sheet keeps a real edge. */
+  .iv-paper { border: 1px solid CanvasText; }
+  .iv-paper::before, .iv-paper::after { display: none; }
+}
 @media print {
   /* Paper is white with dark ink whatever the OS theme (these come after the dark set above). */
   :root {
