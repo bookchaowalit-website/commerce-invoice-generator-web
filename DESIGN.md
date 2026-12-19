@@ -1,9 +1,34 @@
 # Invoice Generator — Ledger
 
-Since 2026-11-19 the desk uses the shared **App shell** (`app/app-shell.css`, `components/app-shell.tsx`,
-see `APP-SHELL.md`): Geist via next/font, the `--as-*` light/dark tokens, the shell top bar, buttons, fields,
-Undo toast and footer (with the link back to bookchaowalit.com). Ledger-only pieces (`.iv-*`) live in
-`app/globals.css` and use the shell tokens only.
+**Identity (2026-12-11): a stationery ledger.** Ink navy on cool white, red and blue accounting rules,
+square paper edges and every amount in a monospaced face, so the desk reads as a ledger pad, not a generic app.
+
+The layout still uses the shared **App shell** (`app/app-shell.css`, `components/app-shell.tsx`, see
+`APP-SHELL.md`; the copy stays byte-identical). `app/globals.css` overrides the `--as-*` token values after the
+import and holds the ledger pieces (`.iv-*`).
+
+- Fonts (next/font): IBM Plex Sans (text), IBM Plex Mono (amounts, invoice number, date, quantities and rates),
+  Noto Sans Thai (Thai text and the THB sign: the design floor requires a Noto Thai face).
+- Palette, light / dark, with contrast:
+
+| Token | Light | Dark | Contrast (light / dark) |
+|---|---|---|---|
+| `--as-bg` page | `#eef2f7` | `#0a1120` | |
+| `--as-surface` sheets | `#ffffff` | `#111a2c` | |
+| `--as-fg` ink navy | `#14213d` | `#e7ecf4` | 14.2 / 15.9 on bg |
+| `--as-muted` | `#4a5874` | `#a2afc4` | 6.4 / 8.5 on bg |
+| `--as-accent` links | `#1f4f99` | `#93b8f2` | 7.1 / 9.3 on bg |
+| `--as-danger` Remove | `#b3202a` | `#ff8f86` | 5.9 / 8.6 on bg |
+| `--as-button` (text `#fff` / `#0a1120`) | `#14213d` | `#e7ecf4` | 16.0 / 15.9 |
+| `--as-field-line` input edges | `#74829a` | `#6f7f9c` | 3.9 / 4.3 on surface |
+| `--iv-red` margin rule | `#c8373f` | `#e06a6f` | 5.2 / 5.4 (decorative) |
+| `--iv-blue` ruled lines | `#7f9fcf` | `#5b7fb8` | decorative |
+
+- Form cards are ledger sheets: a red double margin rule on the left, an uppercase title over a blue rule,
+  blue rules between line items. The top bar ends in a navy rule over a thin red one.
+- **Signature:** the invoice preview is a sheet torn off a pad: a zig-zag tear edge and a dotted perforation
+  across the top, a red double margin rule, a hard offset shadow like the sheet under it, and a double rule
+  over the total. All drawn in CSS with the theme tokens; print drops the edge and keeps white paper.
 
 - Head: title, one sentence that holds at every width, and a Total due card that links to the preview
   (`#invoice`), so the total shows in the first screen on phones and desktops.
