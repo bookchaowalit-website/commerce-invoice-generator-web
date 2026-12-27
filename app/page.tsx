@@ -55,7 +55,8 @@ function putBack(list: Line[], item: Line, index: number): Line[] {
 function AmountInput({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
   const [text, setText] = useState(String(value));
   const shown = toAmount(text) === value ? text : String(value);
-  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => { setText(event.target.value); onChange(toAmount(event.target.value)); }} />;
+  // On leaving the field it shows the amount that is billed (0.125 becomes 0.13, -4 becomes 0).
+  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => { setText(event.target.value); onChange(toAmount(event.target.value)); }} onBlur={() => setText(String(value))} />;
 }
 
 export default function Home() {

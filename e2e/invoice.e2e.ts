@@ -120,9 +120,9 @@ test("wrong input never breaks the totals", async ({ page }) => {
   await expect(paper(page).locator(".iv-total strong")).toHaveText("฿500");
   await row.getByLabel(/^Qty/).fill("");
   await expect(paper(page).locator(".iv-total strong")).toHaveText("฿500");
+  await row.getByLabel(/^Qty/).fill("2");
   await row.getByLabel(/^Rate/).fill("1e400");
   await expect(paper(page).locator(".iv-total strong")).toHaveText("฿500");
-  await row.getByLabel(/^Qty/).fill("2");
   await row.getByLabel(/^Rate/).fill("10");
   await expect(paper(page).locator(".iv-total strong")).toHaveText("฿520");
   await page.getByLabel("From").fill("");
@@ -139,7 +139,7 @@ test("typing a rate keystroke by keystroke gives the number that was typed", asy
   await rate.fill("");
   await rate.pressSequentially("250.50");
   await expect(rate).toHaveValue("250.50");
-  await expect(paper(page).locator(".iv-paper-lines li").first()).toContainText("฿1,252.5");
+  await expect(paper(page).locator(".iv-paper-lines li").first()).toContainText("฿1,252.50");
 });
 
 test("damaged or full storage leaves a working invoice", async ({ page }) => {
@@ -200,4 +200,17 @@ test("security headers, and a real 404 page", async ({ request, page, baseURL })
   void page;
   void baseURL;
   void watch;
+});
+
+test("a field shows the amount that is billed once it loses focus", async ({ page }) => {
+  await open(page);
+  const row = page.locator(".iv-line").first();
+  const qty = row.getByLabel(/^Qty/);
+  await qty.fill("0.125");
+  await expect(row.locator(".iv-line-foot span").first()).toHaveText("฿195");
+  await row.getByLabel(/^Rate/).focus();
+  await expect(qty).toHaveValue("0.13");
+  await qty.fill("-4");
+  await row.getByLabel(/^Rate/).focus();
+  await expect(qty).toHaveValue("0");
 });

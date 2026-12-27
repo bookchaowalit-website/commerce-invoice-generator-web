@@ -14,9 +14,11 @@ describe("amounts", () => {
     expect(invoiceTotal([{ id: "a", desc: "", qty: 5, price: 1500 }, { id: "b", desc: "", qty: 1, price: 500 }, { id: "c", desc: "", qty: -2, price: 100 }])).toBe(8000);
   });
 
-  it("formats baht with up to two decimals", () => {
+  it("formats whole baht without decimals and satang with both digits", () => {
     expect(formatTHB(8000)).toBe("฿8,000");
-    expect(formatTHB(0.5)).toBe("฿0.5");
+    expect(formatTHB(0.5)).toBe("฿0.50");
+    expect(formatTHB(259.3)).toBe("฿259.30");
+    expect(formatTHB(99.999)).toBe("฿100");
   });
 });
 
