@@ -47,6 +47,17 @@ function putBack(list: Line[], item: Line, index: number): Line[] {
   return list.some((other) => other.id === item.id) ? list : [...list.slice(0, index), item, ...list.slice(index)];
 }
 
+/**
+ * A number field that keeps what the person typed. The stored amount is rounded and never negative, so feeding it
+ * straight back into the input turned a cleared field into "0" and the next digit into "0250": the text is kept here
+ * and shown unless it no longer means the stored amount (after Undo or a reload).
+ */
+function AmountInput({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const shown = toAmount(text) === value ? text : String(value);
+  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => { setText(event.target.value); onChange(toAmount(event.target.value)); }} />;
+}
+
 export default function Home() {
   const [draft, setDraft, ready, restored] = useStoredState("invoice-generator-draft-v2", INITIAL_DRAFT, parseDraft);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -180,8 +191,8 @@ export default function Home() {
                   {draft.lines.map((line, index) => (
                     <li key={line.id} className="iv-line" data-item={line.id}>
                       <label className="as-field iv-desc">Item {index + 1}<input value={line.desc} onChange={(event) => updateLine(line.id, { desc: event.target.value })} /></label>
-                      <label className="as-field">Qty<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.qty} onChange={(event) => updateLine(line.id, { qty: toAmount(event.target.value) })} /></label>
-                      <label className="as-field">Rate (THB)<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.price} onChange={(event) => updateLine(line.id, { price: toAmount(event.target.value) })} /></label>
+                      <label className="as-field">Qty<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><AmountInput value={line.qty} onChange={(qty) => updateLine(line.id, { qty })} /></label>
+                      <label className="as-field">Rate (THB)<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><AmountInput value={line.price} onChange={(price) => updateLine(line.id, { price })} /></label>
                       <div className="iv-line-foot">
                         <span lang="th">{formatTHB(lineTotal(line))}</span>
                         <button type="button" className="as-plain as-danger" aria-label={`Remove ${line.desc || `item ${index + 1}`}`} onClick={(event) => removeLine(line, event.detail === 0)}>Remove</button>
