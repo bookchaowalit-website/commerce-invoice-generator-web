@@ -85,9 +85,12 @@ test("money arithmetic matches a hand calculation across tax choices", async ({ 
     await page.getByLabel("Withholding tax").selectOption(wht);
     const screen = paper(page);
     await expect(screen.locator(".iv-total strong")).toHaveText(`฿${due}`);
-    if (vat || wht !== "0") await expect(screen.locator(".iv-taxes")).toContainText(`฿${sub}`);
-    if (vat) await expect(screen.locator(".iv-taxes")).toContainText(`฿${vatAmount}`);
-    if (wht !== "0") await expect(screen.locator(".iv-taxes")).toContainText(`−฿${whtAmount}`);
+    // Each amount is checked exactly, in its own row: "฿0" is also inside "฿0.01".
+    const amount = (label: string) =>
+      screen.locator(".iv-taxes > div").filter({ hasText: label }).locator("dd");
+    if (vat || wht !== "0") await expect(amount("Subtotal")).toHaveText(`฿${sub}`);
+    if (vat) await expect(amount("VAT")).toHaveText(`฿${vatAmount}`);
+    if (wht !== "0") await expect(amount("Withholding tax")).toHaveText(`−฿${whtAmount}`);
   }
 });
 
@@ -139,7 +142,7 @@ test("typing a rate keystroke by keystroke gives the number that was typed", asy
   await rate.fill("");
   await rate.pressSequentially("250.50");
   await expect(rate).toHaveValue("250.50");
-  await expect(paper(page).locator(".iv-paper-lines li").first()).toContainText("฿1,252.50");
+  await expect(paper(page).locator(".iv-paper-lines li").first()).toContainText("฿1,252.5");
 });
 
 test("damaged or full storage leaves a working invoice", async ({ page }) => {

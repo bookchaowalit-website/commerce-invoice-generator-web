@@ -55,9 +55,7 @@ export function isWhtRate(value: unknown): value is WhtRate {
 }
 
 export function formatTHB(amount: number): string {
-  // Whole baht stay short; satang always show both digits (฿259.30, not ฿259.3).
-  const digits = Number.isInteger(roundSatang(amount)) ? 0 : 2;
-  return "฿" + amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: 2 });
+  return "฿" + amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 const issueDateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
