@@ -355,7 +355,10 @@ describe("logo", () => {
     toDataURL.mockReturnValue(PNG);
     await settle(0);
     expect($(".iv-logo")!.getAttribute("src")).toBe(NEWER);
+    const cleared = vi.spyOn($<HTMLInputElement>("#logo")!, "value", "set");
     await pick(file());
+    // Cleared while still decoding, so the same file can be picked again after Remove.
+    expect(cleared).toHaveBeenCalledWith("");
     press(button("Remove logo"));
     await settle(2);
     expect($(".iv-logo")).toBeNull();

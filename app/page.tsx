@@ -141,10 +141,10 @@ export default function Home() {
   const pickLogo = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     if (!file) return;
+    input.value = ""; // so the same file can be picked again after Remove
     const turn = ++logoTurn.current;
     const picked = await readLogo(file);
     if (turn !== logoTurn.current) return;
-    input.value = ""; // so the same file can be picked again after Remove
     setLogoError(picked === null);
     if (picked) setLogo(picked);
     setAnnouncement(picked ? t.logoAdded : t.logoFailed);
