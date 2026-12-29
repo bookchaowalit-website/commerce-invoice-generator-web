@@ -9,6 +9,11 @@ describe("amounts", () => {
     expect(toAmount("12.345")).toBe(12.35);
   });
 
+  it("reads a saved amount back as it was, however large", () => {
+    const saved = JSON.stringify({ from: "a", to: "b", lines: [{ id: "1", desc: "Big", qty: 5e12, price: 2 }] });
+    expect(parseDraft(saved)!.lines[0].qty).toBe(5e12);
+  });
+
   it("totals lines without floating point drift", () => {
     expect(lineTotal({ qty: 3, price: 0.1 })).toBe(0.3);
     expect(invoiceTotal([{ id: "a", desc: "", qty: 5, price: 1500 }, { id: "b", desc: "", qty: 1, price: 500 }, { id: "c", desc: "", qty: -2, price: 100 }])).toBe(8000);

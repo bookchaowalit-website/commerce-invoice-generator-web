@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppFoot, AppTop, PlusIcon } from "@/components/app-shell";
-import { formatIssueDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
+import { formatIssueDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, MAX_AMOUNT, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
 import { useStoredState } from "@/lib/use-stored-state";
 
 const INITIAL_DRAFT: Draft = {
@@ -45,6 +45,23 @@ const removedLabel = (removals: RemovedEntry[]) => (removals.length === 1 ? `Rem
 /** Put a removed line back at its old index, unless it is already there. */
 function putBack(list: Line[], item: Line, index: number): Line[] {
   return list.some((other) => other.id === item.id) ? list : [...list.slice(0, index), item, ...list.slice(index)];
+}
+
+/**
+ * A number field that keeps what the person typed. The stored amount is rounded and never negative, so feeding it
+ * straight back into the input turned a cleared field into "0" and the next digit into "0250": the text is kept here
+ * and shown unless it no longer means the stored amount (after Undo or a reload).
+ */
+function AmountInput({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const shown = toAmount(text) === value ? text : String(value);
+  // On leaving the field it shows the amount that is billed (0.125 becomes 0.13, -4 becomes 0).
+  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => {
+    // A number too large to work with is not taken: the field keeps what it had.
+    if (Number(event.target.value) > MAX_AMOUNT) return;
+    setText(event.target.value);
+    onChange(toAmount(event.target.value));
+  }} onBlur={() => setText(String(value))} />;
 }
 
 export default function Home() {
@@ -180,8 +197,8 @@ export default function Home() {
                   {draft.lines.map((line, index) => (
                     <li key={line.id} className="iv-line" data-item={line.id}>
                       <label className="as-field iv-desc">Item {index + 1}<input value={line.desc} onChange={(event) => updateLine(line.id, { desc: event.target.value })} /></label>
-                      <label className="as-field">Qty<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.qty} onChange={(event) => updateLine(line.id, { qty: toAmount(event.target.value) })} /></label>
-                      <label className="as-field">Rate (THB)<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.price} onChange={(event) => updateLine(line.id, { price: toAmount(event.target.value) })} /></label>
+                      <label className="as-field">Qty<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><AmountInput value={line.qty} onChange={(qty) => updateLine(line.id, { qty })} /></label>
+                      <label className="as-field">Rate (THB)<span className="as-sr"> for {line.desc || `item ${index + 1}`}</span><AmountInput value={line.price} onChange={(price) => updateLine(line.id, { price })} /></label>
                       <div className="iv-line-foot">
                         <span lang="th">{formatTHB(lineTotal(line))}</span>
                         <button type="button" className="as-plain as-danger" aria-label={`Remove ${line.desc || `item ${index + 1}`}`} onClick={(event) => removeLine(line, event.detail === 0)}>Remove</button>
