@@ -196,7 +196,10 @@ test("security headers, and a real 404 page", async ({ request, page, baseURL })
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
   });
-  expect(home.headers()["content-security-policy"]).toContain("frame-ancestors");
+  // The exact list: only our own sites may frame the app.
+  expect(home.headers()["content-security-policy"]).toBe(
+    "frame-ancestors 'self' https://bookchaowalit.com https://*.bookchaowalit.com",
+  );
   const missing = await request.get("/no-such-page");
   expect(missing.status()).toBe(404);
   expect(await missing.text()).toContain("<h1");
@@ -216,4 +219,18 @@ test("a field shows the amount that is billed once it loses focus", async ({ pag
   await qty.fill("-4");
   await row.getByLabel(/^Rate/).focus();
   await expect(qty).toHaveValue("0");
+});
+
+test("a number too large to work with does not lose the line on reload", async ({ page }) => {
+  await open(page);
+  const row = page.locator(".iv-line").first();
+  await row.getByLabel(/^Rate/).fill("1e307");
+  await expect(row.locator(".iv-line-foot span").first()).toHaveText("฿0");
+  await row.getByLabel(/^Qty/).focus();
+  await expect(row.getByLabel(/^Rate/)).toHaveValue("0");
+  const lines = await page.locator(".iv-line").count();
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(".iv-line")).toHaveCount(lines);
+  await expect(row.getByLabel(/^Item /)).toHaveValue("Consulting");
 });

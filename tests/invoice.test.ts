@@ -9,6 +9,13 @@ describe("amounts", () => {
     expect(toAmount("12.345")).toBe(12.35);
   });
 
+  it("treats an amount too large to work with as zero, so the line can still be saved", () => {
+    expect(toAmount("1e307")).toBe(0);
+    expect(toAmount(1e12)).toBe(1e12);
+    expect(lineTotal({ qty: 1e12, price: 1e12 })).toBe(1e24);
+    expect(Number.isFinite(invoiceTotals({ lines: [{ id: "a", desc: "", qty: 1e307, price: 1e307 }], vat: true, wht: 3 }).due)).toBe(true);
+  });
+
   it("totals lines without floating point drift", () => {
     expect(lineTotal({ qty: 3, price: 0.1 })).toBe(0.3);
     expect(invoiceTotal([{ id: "a", desc: "", qty: 5, price: 1500 }, { id: "b", desc: "", qty: 1, price: 500 }, { id: "c", desc: "", qty: -2, price: 100 }])).toBe(8000);
