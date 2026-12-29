@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AppFoot, AppTop, PlusIcon } from "@/components/app-shell";
-import { formatIssueDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
+import { formatIssueDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, MAX_AMOUNT, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
 import { useStoredState } from "@/lib/use-stored-state";
 
 const INITIAL_DRAFT: Draft = {
@@ -56,7 +56,12 @@ function AmountInput({ value, onChange }: { value: number; onChange: (amount: nu
   const [text, setText] = useState(String(value));
   const shown = toAmount(text) === value ? text : String(value);
   // On leaving the field it shows the amount that is billed (0.125 becomes 0.13, -4 becomes 0).
-  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => { setText(event.target.value); onChange(toAmount(event.target.value)); }} onBlur={() => setText(String(value))} />;
+  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => {
+    // A number too large to work with is not taken: the field keeps what it had.
+    if (Number(event.target.value) > MAX_AMOUNT) return;
+    setText(event.target.value);
+    onChange(toAmount(event.target.value));
+  }} onBlur={() => setText(String(value))} />;
 }
 
 export default function Home() {

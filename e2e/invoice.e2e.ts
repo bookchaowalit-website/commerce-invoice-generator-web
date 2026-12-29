@@ -221,16 +221,35 @@ test("a field shows the amount that is billed once it loses focus", async ({ pag
   await expect(qty).toHaveValue("0");
 });
 
-test("a number too large to work with does not lose the line on reload", async ({ page }) => {
+test("a number too large to work with is not taken, and the line survives a reload", async ({
+  page,
+}) => {
   await open(page);
   const row = page.locator(".iv-line").first();
   await row.getByLabel(/^Rate/).fill("1e307");
-  await expect(row.locator(".iv-line-foot span").first()).toHaveText("฿0");
-  await row.getByLabel(/^Qty/).focus();
-  await expect(row.getByLabel(/^Rate/)).toHaveValue("0");
+  await expect(row.getByLabel(/^Rate/)).toHaveValue("1500");
   const lines = await page.locator(".iv-line").count();
   await page.reload();
   await ready(page);
   await expect(page.locator(".iv-line")).toHaveCount(lines);
-  await expect(row.getByLabel(/^Item /)).toHaveValue("Consulting");
+  await expect(row.getByLabel(/^Rate/)).toHaveValue("1500");
+});
+
+test("opening a saved draft does not change a very large amount in it", async ({ page }) => {
+  const draft = JSON.stringify({
+    number: "INV-9",
+    issued: "2026-12-10",
+    from: "Me",
+    to: "You",
+    lines: [{ id: "1", desc: "Big", qty: 5000000000000, price: 2 }],
+    vat: false,
+    wht: 0,
+  });
+  await page.addInitScript((value) => {
+    localStorage.setItem("invoice-generator-draft-v2", value);
+  }, draft);
+  await open(page);
+  await expect(page.locator(".iv-line").getByLabel(/^Qty/)).toHaveValue("5000000000000");
+  const stored = () => page.evaluate(() => localStorage.getItem("invoice-generator-draft-v2"));
+  await expect.poll(async () => JSON.parse((await stored())!).lines[0].qty).toBe(5000000000000);
 });

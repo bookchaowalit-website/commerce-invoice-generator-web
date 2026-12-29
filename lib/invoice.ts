@@ -20,15 +20,16 @@ export function roundSatang(value: number): number {
 }
 
 /**
- * The largest quantity or rate accepted (a million million). Far bigger numbers overflow when rounded or multiplied,
- * and an overflowed amount is saved as null, which would drop the line on the next load.
+ * The largest quantity or rate that can be typed (a million million). Far bigger numbers overflow when rounded, and
+ * an overflowed amount is saved as null, which drops the line on the next load. Only typing is limited: a saved
+ * amount is read back as it is.
  */
 export const MAX_AMOUNT = 1e12;
 
-/** Coerces user input to a number from 0 to MAX_AMOUNT with at most 2 decimals; anything else is 0. */
+/** Coerces user input to a finite, non-negative number with at most 2 decimals. */
 export function toAmount(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > MAX_AMOUNT) return 0;
+  if (!Number.isFinite(n) || n < 0) return 0;
   return roundSatang(n);
 }
 

@@ -9,11 +9,9 @@ describe("amounts", () => {
     expect(toAmount("12.345")).toBe(12.35);
   });
 
-  it("treats an amount too large to work with as zero, so the line can still be saved", () => {
-    expect(toAmount("1e307")).toBe(0);
-    expect(toAmount(1e12)).toBe(1e12);
-    expect(lineTotal({ qty: 1e12, price: 1e12 })).toBe(1e24);
-    expect(Number.isFinite(invoiceTotals({ lines: [{ id: "a", desc: "", qty: 1e307, price: 1e307 }], vat: true, wht: 3 }).due)).toBe(true);
+  it("reads a saved amount back as it was, however large", () => {
+    const saved = JSON.stringify({ from: "a", to: "b", lines: [{ id: "1", desc: "Big", qty: 5e12, price: 2 }] });
+    expect(parseDraft(saved)!.lines[0].qty).toBe(5e12);
   });
 
   it("totals lines without floating point drift", () => {
