@@ -1,8 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { isShareableOrigin, OG_IMAGE, SOCIAL_CARD } from "@/lib/site";
 import { metadata } from "@/app/layout";
-
-vi.mock("next/font/google", () => ({ IBM_Plex_Sans: () => ({ variable: "font" }), IBM_Plex_Mono: () => ({ variable: "font-mono" }), Noto_Sans_Thai: () => ({ variable: "font-thai" }) }));
 
 describe("social card", () => {
   it("announces the 1200x630 card only for a public https origin", () => {
