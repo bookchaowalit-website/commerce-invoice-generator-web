@@ -7,7 +7,7 @@ The layout still uses the shared **App shell** (`app/app-shell.css`, `components
 `APP-SHELL.md`; the copy stays byte-identical). `app/globals.css` overrides the `--as-*` token values after the
 import and holds the ledger pieces (`.iv-*`).
 
-- Fonts (next/font): IBM Plex Sans (text), IBM Plex Mono (amounts, invoice number, date, quantities and rates),
+- Fonts (`app/fonts.ts`): IBM Plex Sans (text), IBM Plex Mono (amounts, invoice number, date, quantities and rates),
   Noto Sans Thai (Thai text and the THB sign: the design floor requires a Noto Thai face).
 - Palette, light / dark, with contrast:
 
