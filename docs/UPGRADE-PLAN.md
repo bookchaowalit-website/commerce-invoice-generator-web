@@ -8,7 +8,6 @@ Score: 8/10 (was 7/10) — tested invoice arithmetic incl. optional VAT 7% / wit
 
 - P1: Multiple saved drafts (currently one autosaved draft).
 - P2: Playwright smoke test (edit line, copy, print view).
-- P2: Due date / payment terms field.
 
 ## Done in this pass
 

@@ -15,20 +15,25 @@ draft, and a portfolio visitor looking at a careful small tool.
 
 ## What works today
 
-1. Edit sender, client, invoice number, issue date and any number of line items (at least one stays).
+1. Edit sender, client, both addresses and tax IDs, invoice number, issue and due dates, notes, a logo (kept in the
+   browser only) and any number of line items.
 2. Totals round half-up to the satang; negative or non-numeric quantities and rates count as 0.
 3. Optional VAT 7% and withholding tax at 1, 2, 3 or 5% of the pre-VAT subtotal; due = subtotal + VAT − withholding.
 4. Copy the invoice as plain text (with feedback if the browser blocks the clipboard) or print / save as PDF.
 5. One draft autosaves to `localStorage`; on load it is validated and older drafts are upgraded.
 6. `/api/mcp` answers JSON-RPC (`initialize`, `ping`, `tools/list`, `tools/call`) with one honest `get_app_info` tool;
    unknown tools and methods return JSON-RPC errors.
-7. Front-end and server errors go to Sentry (errors only, personal data stripped) when `NEXT_PUBLIC_SENTRY_DSN` is set.
+7. Thai by default with an English switch; `<html lang>` follows it.
+8. A PromptPay QR for the total due when a valid-looking phone number or 13-digit ID is entered (EMVCo payload, tested
+   against the specification's sample checksum). The number is not checked against a bank.
+9. Front-end and server errors go to Sentry (errors only, personal data stripped) when `NEXT_PUBLIC_SENTRY_DSN` is set.
 
 ## What does not work (and must not be claimed)
 
-- Not a Thai tax invoice (no tax ID, branch or receipt fields); VAT and withholding are arithmetic aids.
-- One draft only; no invoice history, numbering sequence, due dates or payment terms.
-- No account, sharing, sync, e-mail or payment action. Drafts are saved only in this browser; the app has no server of its own for them.
+- Not a Thai tax invoice, even with tax IDs filled in; VAT and withholding are arithmetic aids. The page and the invoice
+  say so, and the page links to https://yaekchin.bookchaowalit.com for people who must issue one.
+- One draft only; no invoice history or numbering sequence.
+- No account, sharing, sync or e-mail. The QR only carries the payment details: the app takes no payment and cannot see one. Drafts are saved only in this browser; the app has no server of its own for them.
 
 ## Live URL and deploy state
 
