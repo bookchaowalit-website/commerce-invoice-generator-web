@@ -15,7 +15,7 @@ Live: https://invoice-generator.bookchaowalit.com (Vercel project Git-linked to 
   invoice follow the choice, which is remembered in the browser.
 - Optional address and tax ID for both sides, due date, notes and a logo. The logo is shrunk in the browser and kept in
   `localStorage`, never uploaded.
-- Optional PromptPay QR (EMVCo format) for the total due, from a Thai phone number or a 13-digit ID. The number is
+- Optional PromptPay QR (EMVCo tags and checksum, without the merchant name, city and category fields) for the total due, from a Thai mobile number or a 13-digit ID. The number is
   checked for its shape and check digit only, not against a bank, so scan it and check the payee name first.
 - Copy the invoice as plain text, or print / save as PDF (the print view shows only the invoice paper, on A4).
 - The stored draft is validated on load (bad JSON, missing fields or duplicate line ids are dropped or repaired).

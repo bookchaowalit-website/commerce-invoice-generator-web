@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { crc16, isPromptPayId, promptPayPayload } from "@/lib/promptpay";
 
-// Every number here is made up: all zeros or repeated digits, never a real account.
-const PHONE = "0000000000";
+// Every number here is made up: zeros or repeated digits.
+const PHONE = "0800000000";
 const TAX_ID = "1111111111119";
 
 /** Reads EMVCo tag-length-value text back into a map, failing on a length that does not fit. */
@@ -30,8 +30,11 @@ describe("EMVCo checksum", () => {
 });
 
 describe("promptPayPayload", () => {
-  it("builds the known PromptPay code for a phone number and an amount", () => {
-    expect(promptPayPayload("000-000-0000", 4.22)).toBe("00020101021229370016A000000677010111011300660000000005802TH530376454044.226304E469");
+  it("lays a mobile number and an amount out like the known PromptPay code", () => {
+    const known = "00020101021229370016A000000677010111011300660000000005802TH530376454044.226304E469";
+    expect(crc16(known.slice(0, -4))).toBe(known.slice(-4));
+    const body = known.slice(0, -4).replace("0066000000000", "0066800000000");
+    expect(promptPayPayload("080-000-0000", 4.22)).toBe(body + crc16(body));
   });
 
   it("holds the EMVCo fields: version, dynamic, PromptPay account, THB, amount, country, checksum last", () => {
@@ -44,11 +47,11 @@ describe("promptPayPayload", () => {
   });
 
   it("reads a number with separators or +66 as the same account", () => {
-    expect(promptPayPayload("+66 00 000 0000", 1)).toBe(promptPayPayload(PHONE, 1));
+    expect(promptPayPayload("+66 80 000 0000", 1)).toBe(promptPayPayload(PHONE, 1));
   });
 
-  it("makes no code for a bad number, a mistyped 13-digit ID, or an amount EMVCo cannot hold", () => {
-    for (const id of ["", "12345", "1111111111118", "00000000000", "abc"]) {
+  it("makes no code for a number that is not a Thai mobile, a mistyped 13-digit ID, or an amount EMVCo cannot hold", () => {
+    for (const id of ["", "12345", "1111111111118", "08000000000", "0000000000", "0200000000", "+66 20 000 0000", "abc"]) {
       expect(isPromptPayId(id)).toBe(false);
       expect(promptPayPayload(id, 100)).toBeNull();
     }

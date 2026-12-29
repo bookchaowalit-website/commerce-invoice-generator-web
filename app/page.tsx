@@ -70,6 +70,8 @@ export default function Home() {
   // The logo has its own key: if it does not fit in storage, the draft is still saved.
   const [logo, setLogo] = useStoredState<string | null>("invoice-generator-logo-v1", null, parseLogo);
   const [logoError, setLogoError] = useState(false);
+  // Counts picks and removals, so an image that finishes decoding late cannot replace a newer choice.
+  const logoTurn = useRef(0);
   const [lang, setLang] = useStoredState<Lang>("invoice-generator-lang", "th", parseLang);
   const t = TEXT[lang];
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -139,13 +141,17 @@ export default function Home() {
   const pickLogo = async (input: HTMLInputElement) => {
     const file = input.files?.[0];
     if (!file) return;
+    const turn = ++logoTurn.current;
     const picked = await readLogo(file);
+    if (turn !== logoTurn.current) return;
     input.value = ""; // so the same file can be picked again after Remove
     setLogoError(picked === null);
     if (picked) setLogo(picked);
     setAnnouncement(picked ? t.logoAdded : t.logoFailed);
   };
   const removeLogo = () => {
+    logoTurn.current += 1;
+    setLogoError(false);
     setLogo(null);
     setAnnouncement(t.logoRemoved);
     document.getElementById("logo")?.focus();

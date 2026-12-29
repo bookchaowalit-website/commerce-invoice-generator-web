@@ -1,6 +1,7 @@
 /**
  * PromptPay QR payload (EMVCo Merchant-Presented Mode, Thai credit-transfer template). Everything is worked out in
- * the browser from what the user typed; nothing is sent to a bank or checked against the PromptPay registry.
+ * the browser from what the user typed. It is the common person-to-person layout, which leaves out EMVCo's merchant
+ * fields (52 category, 59 name, 60 city): a name typed here would be unverified, and the bank app looks up the real one; nothing is sent to a bank or checked against the PromptPay registry.
  */
 const PROMPTPAY_AID = "A000000677010111";
 /** EMVCo gives the amount (tag 54) at most 13 characters, decimals included. */
@@ -25,11 +26,11 @@ function hasValidCheckDigit(id: string): boolean {
   return (11 - (sum % 11)) % 10 === Number(id[12]);
 }
 
-/** The account field for a Thai phone number (10 digits, or with +66) or a 13-digit ID; null for anything else. */
+/** The account field for a Thai mobile number (06, 08 or 09 and 8 digits, or the same with +66) or a 13-digit ID; null for anything else. */
 function accountField(id: string): string | null {
   const digits = id.replace(/[\s()+.-]/g, "");
-  if (/^0\d{9}$/.test(digits)) return field("01", `0066${digits.slice(1)}`);
-  if (/^66\d{9}$/.test(digits)) return field("01", `00${digits}`);
+  const mobile = /^(?:0|66)([689]\d{8})$/.exec(digits);
+  if (mobile) return field("01", `0066${mobile[1]}`);
   if (/^\d{13}$/.test(digits) && hasValidCheckDigit(digits)) return field("02", digits);
   return null;
 }

@@ -24,8 +24,9 @@ draft, and a portfolio visitor looking at a careful small tool.
 6. `/api/mcp` answers JSON-RPC (`initialize`, `ping`, `tools/list`, `tools/call`) with one honest `get_app_info` tool;
    unknown tools and methods return JSON-RPC errors.
 7. Thai by default with an English switch; `<html lang>` follows it.
-8. A PromptPay QR for the total due when a valid-looking phone number or 13-digit ID is entered (EMVCo payload, tested
-   against the specification's sample checksum). The number is not checked against a bank.
+8. A PromptPay QR for the total due when a valid-looking mobile number or 13-digit ID is entered (EMVCo payload, tested
+   against the specification's sample checksum). The merchant name, city and
+   category fields are left out, and the number is not checked against a bank.
 9. Front-end and server errors go to Sentry (errors only, personal data stripped) when `NEXT_PUBLIC_SENTRY_DSN` is set.
 
 ## What does not work (and must not be claimed)

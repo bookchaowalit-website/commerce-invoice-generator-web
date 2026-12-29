@@ -300,7 +300,7 @@ describe("addresses, due date, notes and PromptPay", () => {
     expect(hint()).toContain("Not a valid");
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect($(".iv-qr")).toBeNull();
-    type(input, "0000000000");
+    type(input, "0800000000");
     expect($(".iv-qr")!.getAttribute("aria-label")).toBe("PromptPay QR for ฿8,000");
     const before = $(".iv-qr path")!.getAttribute("d");
     type($<HTMLSelectElement>("#wht")!, "3");
@@ -335,6 +335,29 @@ describe("logo", () => {
     expect(localStorage.getItem("invoice-generator-draft-v2")).not.toContain("base64");
     expect(request).not.toHaveBeenCalled();
     press(button("Remove logo"));
+    expect($(".iv-logo")).toBeNull();
+    expect(localStorage.getItem("invoice-generator-logo-v1")).toBe("null");
+    vi.unstubAllGlobals();
+  });
+
+  it("ignores an image that finishes decoding after a newer pick or a removal", async () => {
+    const bitmap = { width: 10, height: 10, close: vi.fn() };
+    const finish: (() => void)[] = [];
+    vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise((done) => finish.push(() => done(bitmap)))));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as null);
+    const NEWER = "data:image/png;base64,bmV3ZXI=";
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(NEWER);
+    const settle = (index: number) => act(async () => { finish[index](); await new Promise((done) => setTimeout(done, 0)); });
+    const file = () => new File(["x"], "logo.png", { type: "image/png" });
+    await pick(file());
+    await pick(file());
+    await settle(1);
+    toDataURL.mockReturnValue(PNG);
+    await settle(0);
+    expect($(".iv-logo")!.getAttribute("src")).toBe(NEWER);
+    await pick(file());
+    press(button("Remove logo"));
+    await settle(2);
     expect($(".iv-logo")).toBeNull();
     expect(localStorage.getItem("invoice-generator-logo-v1")).toBe("null");
     vi.unstubAllGlobals();
