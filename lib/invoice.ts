@@ -27,6 +27,13 @@ export function roundSatang(value: number): number {
   return Math.round(Number((value * 100).toPrecision(15))) / 100;
 }
 
+/**
+ * The largest quantity or rate that can be typed (a million million). Far bigger numbers overflow when rounded, and
+ * an overflowed amount is saved as null, which drops the line on the next load. Only typing is limited: a saved
+ * amount is read back as it is.
+ */
+export const MAX_AMOUNT = 1e12;
+
 /** Coerces user input to a finite, non-negative number with at most 2 decimals. */
 export function toAmount(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);

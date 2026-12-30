@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@/components/app-shell";
 import { LedgerFoot, LedgerTop } from "@/components/ledger-shell";
 import { QrCode } from "@/components/qr-code";
-import { EMPTY_DETAILS, formatDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
+import { EMPTY_DETAILS, formatDate, formatTHB, invoiceText as renderInvoiceText, invoiceTotals, isWhtRate, lineTotal, MAX_AMOUNT, parseDraft, toAmount, VAT_RATE, WHT_RATES, type Draft, type Line } from "@/lib/invoice";
 import { LOGO_TYPES, parseLogo, readLogo } from "@/lib/logo";
 import { isPromptPayId, promptPayPayload } from "@/lib/promptpay";
 import { parseLang, TAX_INVOICE_URL, TEXT, type Lang } from "@/lib/text";
@@ -63,6 +63,23 @@ const removedLabel = (removals: RemovedEntry[], t: (typeof TEXT)[Lang]) => (remo
 /** Put a removed line back at its old index, unless it is already there. */
 function putBack(list: Line[], item: Line, index: number): Line[] {
   return list.some((other) => other.id === item.id) ? list : [...list.slice(0, index), item, ...list.slice(index)];
+}
+
+/**
+ * A number field that keeps what the person typed. The stored amount is rounded and never negative, so feeding it
+ * straight back into the input turned a cleared field into "0" and the next digit into "0250": the text is kept here
+ * and shown unless it no longer means the stored amount (after Undo or a reload).
+ */
+function AmountInput({ value, onChange }: { value: number; onChange: (amount: number) => void }) {
+  const [text, setText] = useState(String(value));
+  const shown = toAmount(text) === value ? text : String(value);
+  // On leaving the field it shows the amount that is billed (0.125 becomes 0.13, -4 becomes 0).
+  return <input type="number" min="0" step="any" inputMode="decimal" value={shown} onChange={(event) => {
+    // A number too large to work with is not taken: the field keeps what it had.
+    if (Number(event.target.value) > MAX_AMOUNT) return;
+    setText(event.target.value);
+    onChange(toAmount(event.target.value));
+  }} onBlur={() => setText(String(value))} />;
 }
 
 export default function Home() {
@@ -256,8 +273,8 @@ export default function Home() {
                   {draft.lines.map((line, index) => (
                     <li key={line.id} className="iv-line" data-item={line.id}>
                       <label className="as-field iv-desc">{t.item(index + 1)}<input value={line.desc} onChange={(event) => updateLine(line.id, { desc: event.target.value })} /></label>
-                      <label className="as-field">{t.qty}<span className="as-sr">{t.forItem(line.desc || t.itemName(index + 1))}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.qty} onChange={(event) => updateLine(line.id, { qty: toAmount(event.target.value) })} /></label>
-                      <label className="as-field">{t.rate}<span className="as-sr">{t.forItem(line.desc || t.itemName(index + 1))}</span><input type="number" min="0" step="any" inputMode="decimal" value={line.price} onChange={(event) => updateLine(line.id, { price: toAmount(event.target.value) })} /></label>
+                      <label className="as-field">{t.qty}<span className="as-sr">{t.forItem(line.desc || t.itemName(index + 1))}</span><AmountInput value={line.qty} onChange={(qty) => updateLine(line.id, { qty })} /></label>
+                      <label className="as-field">{t.rate}<span className="as-sr">{t.forItem(line.desc || t.itemName(index + 1))}</span><AmountInput value={line.price} onChange={(price) => updateLine(line.id, { price })} /></label>
                       <div className="iv-line-foot">
                         <span lang="th">{formatTHB(lineTotal(line))}</span>
                         <button type="button" className="as-plain as-danger" aria-label={t.removeItem(line.desc || t.itemName(index + 1))} onClick={(event) => removeLine(line, event.detail === 0)}>{t.remove}</button>
