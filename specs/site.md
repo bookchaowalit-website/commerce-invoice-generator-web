@@ -7,7 +7,7 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 
 ### AC-01 Totals add up
 
-- **Given / when:** A user types lines with totals below one trillion baht and picks VAT and a withholding rate.
+- **Given / when:** A user types lines with ordinary amounts (line totals up to about a hundred million baht) and picks VAT and a withholding rate.
 - **Then:** Amounts are rounded half-up to the satang. VAT is 7% and withholding is 1, 2, 3 or 5% of the pre-VAT subtotal. Due is subtotal plus VAT minus withholding.
 - **Checked by:**
   - `e2e/invoice.e2e.ts`: "money arithmetic matches a hand calculation across tax choices"
@@ -34,7 +34,7 @@ code and tests already hold; it adds no new promise. A named test checks the mai
 ### AC-04 Draft is kept
 
 - **Given / when:** A user reloads the page, or the saved data is damaged, old or cannot be written.
-- **Then:** The draft comes back after a reload and older drafts are upgraded. Saved data that cannot be read gives a working sample invoice; in a readable draft, malformed lines are dropped and the rest is kept. When storage is full the typed values still show.
+- **Then:** The draft comes back after a reload and older drafts are upgraded. Saved data that cannot be read gives a working sample invoice; in a readable draft, lines of the wrong shape are dropped and the rest is kept. When storage is full the typed values still show.
 - **Checked by:**
   - `e2e/invoice.e2e.ts`: "a typed invoice adds up, survives a reload and prints what the screen shows"
   - `e2e/invoice.e2e.ts`: "damaged or full storage leaves a working invoice"
