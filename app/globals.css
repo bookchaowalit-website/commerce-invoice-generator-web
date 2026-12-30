@@ -7,7 +7,8 @@ html { scroll-padding-top: 64px; }
 /* Ledger pieces on top of the App shell (shell tokens only). */
 .iv-page { width: min(1120px, 100%); margin: 0 auto; padding: 24px clamp(16px, 4vw, 32px) 64px; }
 .iv-head { align-items: flex-end; }
-.iv-head p { max-width: 56ch; }
+/* Thai marks above and below the line need 1.6 (design floor, thai-typography). */
+.iv-head p { max-width: 56ch; line-height: 1.6; }
 .iv-summary { display: grid; gap: 2px; min-width: 180px; min-height: 44px; padding: 12px 16px; border: 1px solid var(--as-line); border-radius: 14px; background: var(--as-surface); color: var(--as-fg); text-decoration: none; box-shadow: var(--as-shadow); }
 .iv-summary span { color: var(--as-muted); font-size: 13px; font-weight: 600; }
 .iv-summary strong { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -17,6 +18,9 @@ html { scroll-padding-top: 64px; }
 .iv-form { display: grid; gap: 0; min-width: 0; }
 .iv-title { margin: 0; padding: 0; font-size: 17px; font-weight: 600; }
 .iv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.iv-grid > .as-field { align-content: start; }
+.iv-tax-link { justify-self: start; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.iv-party { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .iv-date { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .iv-date-hint { color: var(--as-muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .iv-lines { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -38,6 +42,15 @@ html { scroll-padding-top: 64px; }
 .iv-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
 .iv-parties dt, .iv-taxes dt { color: var(--as-muted); font-size: 13px; font-weight: 600; }
 .iv-parties dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.iv-parties .iv-detail { font-size: 14px; font-weight: 400; white-space: pre-line; }
+.iv-logo { width: auto; height: auto; max-width: min(240px, 100%); max-height: 80px; object-fit: contain; }
+.iv-paper-top .iv-due { flex-basis: 100%; }
+.iv-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; break-inside: avoid; }
+.iv-pay p { display: grid; gap: 2px; min-width: 0; margin: 0; font-size: 14px; }
+.iv-pay span { font-family: var(--iv-mono); overflow-wrap: anywhere; }
+.iv-qr { flex: none; width: 160px; height: 160px; }
+.iv-notes { font-size: 14px; overflow-wrap: anywhere; }
+.iv-notes p { margin: 2px 0 0; white-space: pre-line; }
 .iv-paper-lines { margin: 0; padding: 0; list-style: none; }
 .iv-paper-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--as-line); font-size: 15px; }
 .iv-paper-lines span { min-width: 0; overflow-wrap: anywhere; }
@@ -130,7 +143,7 @@ html { scroll-padding-top: 64px; }
 .iv-form .as-composer { border: 1px solid var(--as-line); border-left: 4px double var(--iv-red); border-radius: 2px; box-shadow: none; padding-left: 18px; }
 .iv-title { padding-bottom: 8px; border-bottom: 1px solid var(--iv-blue); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .as-field input, .as-field textarea, .as-field select { border-radius: 3px; background: var(--as-surface); }
-.as-field input[type="number"], #number, #issued { font-family: var(--iv-mono); }
+.as-field input[type="number"], .as-field input[type="date"], #number, #from-tax-id, #to-tax-id, #promptpay { font-family: var(--iv-mono); }
 .iv-line { border-bottom: 1px solid var(--iv-blue); }
 .iv-line-foot span { font-family: var(--iv-mono); font-weight: 500; }
 
@@ -158,7 +171,9 @@ html { scroll-padding-top: 64px; }
 /* A long total drops under its label and breaks inside the sheet instead of widening the page. */
 .iv-total { flex-wrap: wrap; border-top: 3px double var(--as-fg); }
 .iv-total strong { min-width: 0; margin-left: auto; font-family: var(--iv-mono); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
-.iv-paper-note { font-family: var(--iv-mono); font-size: 12px; }
+.iv-paper-note { font-size: 13px; font-weight: 600; }
+/* Wide tracking pulls Thai vowels and tone marks off their letters. */
+:lang(th):is(.iv-title, .iv-summary span, .iv-paper-top strong, .iv-head h1) { letter-spacing: 0; }
 @media (max-width: 560px) { .iv-paper { padding: 30px 16px 20px 34px; background-position: -6px 0, 0 0; } }
 @media (forced-colors: active) {
   /* The gradient and shadow are not drawn here, so the sheet keeps a real edge. */
@@ -173,6 +188,17 @@ html { scroll-padding-top: 64px; }
     --as-accent: #1f4f99; --as-focus: #1f4f99; --as-danger: #b3202a; --as-button: #14213d; --iv-button-fg: #ffffff;
     --iv-red: #c8373f; --iv-blue: #7f9fcf; --iv-under: transparent;
   }
-  .iv-paper { box-shadow: none; }
+  @page { size: A4; margin: 12mm; }
+  /* The shell's full-height page would push an empty second sheet out. */
+  .as { min-height: 0; }
+  .iv-paper { box-shadow: none; gap: 10px; padding-top: 0; padding-bottom: 0; }
+  /* Tighter than on screen, so an invoice with every field and ten lines still fits one A4 sheet. */
+  .iv-logo { max-height: 64px; }
+  .iv-paper-lines li { padding: 4px 0; font-size: 14px; }
+  .iv-taxes { gap: 0; }
+  .iv-total { padding-top: 8px; }
+  .iv-total strong { font-size: 24px; }
+  .iv-qr { width: 140px; height: 140px; }
+  .iv-paper-lines li, .iv-total, .iv-parties { break-inside: avoid; }
   .iv-paper::before, .iv-paper::after { display: none; }
 }

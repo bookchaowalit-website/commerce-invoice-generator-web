@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
+import { parseLogo } from "@/lib/logo";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -12,7 +13,7 @@ const $ = <T extends Element = HTMLElement>(selector: string) => host.querySelec
 const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith(text)) as HTMLButtonElement;
 const press = (el: Element, detail = 1) => act(() => { el.dispatchEvent(new MouseEvent("click", { bubbles: true, detail })); });
 const paperLines = () => [...host.querySelectorAll(".iv-paper-lines li span")].map((el) => el.textContent?.split(" ×")[0]);
-function type(el: HTMLInputElement | HTMLSelectElement, value: string) {
+function type(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) {
   act(() => {
     if (el instanceof HTMLSelectElement) {
       const option = [...el.options].find((item) => item.value === value);
@@ -25,7 +26,7 @@ function type(el: HTMLInputElement | HTMLSelectElement, value: string) {
         extra.selected = true;
       }
     }
-    else Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, value);
+    else Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value")!.set!.call(el, value);
     el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }));
   });
 }
@@ -37,7 +38,8 @@ function mount() {
   root = createRoot(host);
   act(() => root.render(<Home />));
 }
-beforeEach(() => { localStorage.clear(); mount(); });
+// The blocks below read the English page; "Thai and English" covers the Thai default and the switch.
+beforeEach(() => { localStorage.clear(); localStorage.setItem("invoice-generator-lang", '"en"'); mount(); });
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
@@ -224,5 +226,152 @@ describe("batch Undo", () => {
     press(removeButton(0), 0);
     escape();
     expect(document.activeElement).toBe(button("Add line"));
+  });
+});
+
+describe("Thai and English", () => {
+  const remount = (stored: Record<string, string>) => {
+    act(() => root.unmount());
+    host.remove();
+    localStorage.clear();
+    for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+    mount();
+  };
+
+  it("starts in Thai, and the switch changes the page, <html lang>, the title and the untouched sample", async () => {
+    remount({});
+    await flush();
+    expect(document.documentElement.lang).toBe("th");
+    expect($("h1")!.textContent).toBe("ทำใบแจ้งหนี้ให้ยอดลงตัว");
+    expect(paperLines()).toEqual(["ค่าที่ปรึกษา", "ค่าโฮสติ้ง"]);
+    type($<HTMLInputElement>("#issued")!, "2026-12-10");
+    expect($(".iv-paper-top time")!.textContent).toBe("10 ธ.ค. 2569");
+    press(button("English"));
+    expect(document.documentElement.lang).toBe("en");
+    expect(document.title).toContain("Free THB invoice maker");
+    expect($("h1")!.textContent).toBe("Make the paper add up.");
+    expect(paperLines()).toEqual(["Consulting", "Hosting"]);
+    expect($(".iv-paper-top time")!.textContent).toBe("10 Dec 2026");
+    expect(localStorage.getItem("invoice-generator-lang")).toBe('"en"');
+    press(button("ไทย"));
+    expect(document.documentElement.lang).toBe("th");
+  });
+
+  it("leaves a draft the user has edited as typed when the language changes", () => {
+    type($<HTMLInputElement>("#to")!, "Example Buyer");
+    press(button("ไทย"));
+    expect($<HTMLInputElement>("#to")!.value).toBe("Example Buyer");
+    expect(paperLines()).toEqual(["Consulting", "Hosting"]);
+  });
+
+  it("opens a draft saved before the new fields existed", () => {
+    const old = { number: "INV-007", issued: "2026-11-19", from: "Old Sender", to: "Old Client", lines: [{ id: "a", desc: "Old work", qty: 2, price: 250 }], vat: true, wht: 3 };
+    remount({ "invoice-generator-draft-v2": JSON.stringify(old) });
+    expect(paperLines()).toEqual(["Old work"]);
+    expect($("#invoice")!.textContent).toContain("INV-007");
+    expect($(".iv-total")!.textContent).toContain("฿520");
+    expect(JSON.parse(localStorage.getItem("invoice-generator-draft-v2")!)).toMatchObject(old);
+  });
+});
+
+describe("addresses, due date, notes and PromptPay", () => {
+  it("shows the filled-in fields on the invoice and leaves empty ones off", () => {
+    const paper = () => $("#invoice")!.textContent!;
+    expect(paper()).not.toContain("Tax ID");
+    expect($(".iv-due")).toBeNull();
+    type($<HTMLTextAreaElement>("#from-address")!, "1 Example Road");
+    type($<HTMLInputElement>("#from-tax-id")!, "1111111111119");
+    type($<HTMLTextAreaElement>("#to-address")!, "2 Sample Street");
+    type($<HTMLInputElement>("#to-tax-id")!, "2222222222227");
+    type($<HTMLTextAreaElement>("#notes")!, "Thank you");
+    type($<HTMLInputElement>("#issued")!, "2026-12-10");
+    type($<HTMLInputElement>("#due-date")!, "2026-12-01");
+    expect($("#due-date-hint")!.textContent).toContain("before the issue date");
+    type($<HTMLInputElement>("#due-date")!, "2027-01-09");
+    expect($("#due-date-hint")!.textContent).not.toContain("before the issue date");
+    for (const text of ["1 Example Road", "Tax ID 1111111111119", "2 Sample Street", "Tax ID 2222222222227", "Thank you", "Due date 9 Jan 2027", "This document is not a tax invoice."]) expect(paper()).toContain(text);
+  });
+
+  it("draws a PromptPay QR for the net total only when the number and the total are usable", () => {
+    const hint = () => $("#promptpay-hint")!.textContent;
+    const input = $<HTMLInputElement>("#promptpay")!;
+    expect($(".iv-qr")).toBeNull();
+    type(input, "12345");
+    expect(hint()).toContain("Not a valid");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect($(".iv-qr")).toBeNull();
+    type(input, "0800000000");
+    expect($(".iv-qr")!.getAttribute("aria-label")).toBe("PromptPay QR for ฿8,000");
+    const before = $(".iv-qr path")!.getAttribute("d");
+    type($<HTMLSelectElement>("#wht")!, "3");
+    expect($(".iv-qr")!.getAttribute("aria-label")).toBe("PromptPay QR for ฿7,760");
+    expect($(".iv-qr path")!.getAttribute("d")).not.toBe(before);
+    press($("[aria-label='Remove Hosting']")!);
+    press($("[aria-label='Remove Consulting']")!);
+    expect($(".iv-qr")).toBeNull();
+    expect(hint()).toContain("A QR needs a total due");
+  });
+});
+
+describe("logo", () => {
+  const PNG = "data:image/png;base64,iVBORw0KGgo=";
+  const pick = async (file: File) => {
+    const input = $<HTMLInputElement>("#logo")!;
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((done) => setTimeout(done, 0)); });
+  };
+
+  it("shrinks the picked image, keeps it in this browser only, and removes it", async () => {
+    const drawImage = vi.fn();
+    vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({ width: 960, height: 240, close: vi.fn() }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage } as unknown as null);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(PNG);
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    await pick(new File(["x"], "logo.png", { type: "image/png" }));
+    expect(drawImage.mock.calls[0].slice(1)).toEqual([0, 0, 480, 120]);
+    expect($(".iv-logo")!.getAttribute("src")).toBe(PNG);
+    expect(localStorage.getItem("invoice-generator-logo-v1")).toBe(JSON.stringify(PNG));
+    expect(localStorage.getItem("invoice-generator-draft-v2")).not.toContain("base64");
+    expect(request).not.toHaveBeenCalled();
+    press(button("Remove logo"));
+    expect($(".iv-logo")).toBeNull();
+    expect(localStorage.getItem("invoice-generator-logo-v1")).toBe("null");
+    vi.unstubAllGlobals();
+  });
+
+  it("ignores an image that finishes decoding after a newer pick or a removal", async () => {
+    const bitmap = { width: 10, height: 10, close: vi.fn() };
+    const finish: (() => void)[] = [];
+    vi.stubGlobal("createImageBitmap", vi.fn(() => new Promise((done) => finish.push(() => done(bitmap)))));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() } as unknown as null);
+    const NEWER = "data:image/png;base64,bmV3ZXI=";
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(NEWER);
+    const settle = (index: number) => act(async () => { finish[index](); await new Promise((done) => setTimeout(done, 0)); });
+    const file = () => new File(["x"], "logo.png", { type: "image/png" });
+    await pick(file());
+    await pick(file());
+    await settle(1);
+    toDataURL.mockReturnValue(PNG);
+    await settle(0);
+    expect($(".iv-logo")!.getAttribute("src")).toBe(NEWER);
+    const cleared = vi.spyOn($<HTMLInputElement>("#logo")!, "value", "set");
+    await pick(file());
+    // Cleared while still decoding, so the same file can be picked again after Remove.
+    expect(cleared).toHaveBeenCalledWith("");
+    press(button("Remove logo"));
+    await settle(2);
+    expect($(".iv-logo")).toBeNull();
+    expect(localStorage.getItem("invoice-generator-logo-v1")).toBe("null");
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses files that are not a supported image, and stored values that are not a PNG", async () => {
+    await pick(new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    expect($(".iv-logo")).toBeNull();
+    expect($("#logo-hint")!.textContent).toContain("could not be read");
+    expect(parseLogo(JSON.stringify("https://example.test/logo.png"))).toBeNull();
+    expect(parseLogo("{bad")).toBeNull();
+    expect(parseLogo(JSON.stringify(PNG))).toBe(PNG);
   });
 });

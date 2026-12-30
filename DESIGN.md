@@ -4,7 +4,8 @@
 square paper edges and every amount in a monospaced face, so the desk reads as a ledger pad, not a generic app.
 
 The layout still uses the shared **App shell** (`app/app-shell.css`, `components/app-shell.tsx`, see
-`APP-SHELL.md`; the copy stays byte-identical). `app/globals.css` overrides the `--as-*` token values after the
+`APP-SHELL.md`; the copy stays byte-identical). `components/ledger-shell.tsx` is its top bar and footer in Thai and
+English, with the language switch. `app/globals.css` overrides the `--as-*` token values after the
 import and holds the ledger pieces (`.iv-*`).
 
 - Fonts (`app/fonts.ts`): IBM Plex Sans (text), IBM Plex Mono (amounts, invoice number, date, quantities and rates),
@@ -30,11 +31,14 @@ import and holds the ledger pieces (`.iv-*`).
   across the top, a red double margin rule, a hard offset shadow like the sheet under it, and a double rule
   over the total. All drawn in CSS with the theme tokens; print drops the edge and keeps white paper.
 
-- Head: title, one sentence that holds at every width, and a Total due card that links to the preview
+- Thai titles drop the wide letter-spacing, which pulls vowels and tone marks off their letters.
+- Head: title, a short introduction that holds at every width and says this is not a tax invoice, and a Total due card that links to the preview
   (`#invoice`), so the total shows in the first screen on phones and desktops.
-- Form cards: parties and date (a new draft is dated today), line items (each with its total and a 44px
-  Remove, undoable for 6 seconds), tax (VAT, withholding tax), then Copy invoice text and Print.
-- Preview: sticky beside the form from 900px, under it on narrower screens; the date shows as "19 Nov 2026".
-- Print keeps only the invoice.
+- Form cards: parties, dates and logo (a new draft is dated today), line items (each with its total and a 44px
+  Remove, undoable for 6 seconds), tax (VAT, withholding tax),
+  payment (PromptPay number) and notes. Under the preview: Copy invoice text and Print.
+- Preview: sticky beside the form from 900px, under it on narrower screens; the date shows as "19 พ.ย. 2569" in Thai
+  and "19 Nov 2026" in English. The QR is always black on white, in dark mode too.
+- Print keeps only the invoice, tightened so every field and ten one-line items fit one A4 sheet.
 
 The arithmetic lives in `lib/invoice.ts`. VAT and withholding lines are arithmetic aids, not a Thai tax invoice.

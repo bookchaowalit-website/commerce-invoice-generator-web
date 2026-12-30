@@ -56,6 +56,15 @@ export const test = base.extend<{ outage: boolean; clean: void }>({
   clean: [
     async ({ page, baseURL, outage }, use) => {
       const check = await watch(page, baseURL!, () => outage);
+      // The page starts in Thai; these workflows read the English labels. A choice already saved is left alone.
+      await page.addInitScript(() => {
+        try {
+          if (!localStorage.getItem("invoice-generator-lang"))
+            localStorage.setItem("invoice-generator-lang", JSON.stringify("en"));
+        } catch {
+          // Storage can be blocked; the page then stays in Thai.
+        }
+      });
       await use();
       await check();
     },

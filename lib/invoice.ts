@@ -1,10 +1,18 @@
+import { isPromptPayId } from "@/lib/promptpay";
+import { TEXT, type Lang } from "@/lib/text";
+
 export type Line = { id: string; desc: string; qty: number; price: number };
 /** Thai withholding-tax rates commonly applied to service invoices (percent of the pre-VAT amount). */
 export const WHT_RATES = [0, 1, 2, 3, 5] as const;
 export type WhtRate = (typeof WHT_RATES)[number];
 export const VAT_RATE = 7;
 
-export type Draft = { number: string; issued: string; from: string; to: string; lines: Line[]; vat: boolean; wht: WhtRate };
+/** The free-text fields a draft can hold besides the two names. All are optional: an empty one is left off the invoice. */
+const DETAIL_FIELDS = ["number", "issued", "dueDate", "fromAddress", "fromTaxId", "toAddress", "toTaxId", "promptPay", "notes"] as const;
+type Details = Record<(typeof DETAIL_FIELDS)[number], string>;
+export const EMPTY_DETAILS = Object.fromEntries(DETAIL_FIELDS.map((name) => [name, ""])) as Details;
+
+export type Draft = Details & { from: string; to: string; lines: Line[]; vat: boolean; wht: WhtRate };
 
 export type Totals = { subtotal: number; vat: number; wht: number; due: number };
 
@@ -65,39 +73,54 @@ export function formatTHB(amount: number): string {
   return "฿" + amount.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
-const issueDateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dateOptions = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } as const;
+const dateFormats: Record<Lang, Intl.DateTimeFormat> = {
+  th: new Intl.DateTimeFormat("th-TH-u-ca-buddhist", dateOptions),
+  en: new Intl.DateTimeFormat("en-GB", dateOptions),
+};
 
 /**
- * The one way an issue date is written (invoice preview, copied text, and the hint under the date input):
- * "2026-12-10" → "10 Dec 2026". Month names, never numeric dd/mm or mm/dd, so it cannot be misread. A value that
+ * The one way a date is written (invoice preview, copied text, and the hint under the date input):
+ * "2026-12-10" → "10 Dec 2026", or "10 ธ.ค. 2569" (Buddhist year) in Thai. Month names, never numeric dd/mm or mm/dd, so it cannot be misread. A value that
  * is not a real calendar date (including "2026-02-31") is returned as typed.
  */
-export function formatIssueDate(iso: string): string {
+export function formatDate(iso: string, lang: Lang): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const date = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return iso;
-  return issueDateFormat.format(date);
+  return dateFormats[lang].format(date);
 }
 
-export function invoiceText(draft: Draft): string {
+export function invoiceText(draft: Draft, lang: Lang): string {
+  const t = TEXT[lang];
+  const optional = (label: string, value: string) => (value ? [`${label}: ${value}`] : []);
   return [
-    "INVOICE / THB" + (draft.number ? " / " + draft.number : ""),
-    ...(draft.issued ? ["Issued: " + formatIssueDate(draft.issued)] : []),
-    "From: " + draft.from,
-    "Bill to: " + draft.to,
-    ...draft.lines.map((line) => `${line.desc || "Untitled line"} × ${toAmount(line.qty)} @ ${formatTHB(toAmount(line.price))} — ${formatTHB(lineTotal(line))}`),
-    ...taxLines(draft),
+    t.textTitle + (draft.number ? " / " + draft.number : ""),
+    t.notTaxInvoice,
+    ...optional(t.textIssued, formatDate(draft.issued, lang)),
+    ...optional(t.dueDate, formatDate(draft.dueDate, lang)),
+    `${t.from}: ${draft.from}`,
+    ...optional(t.fromAddress, draft.fromAddress),
+    ...optional(t.fromTaxId, draft.fromTaxId),
+    `${t.to}: ${draft.to}`,
+    ...optional(t.toAddress, draft.toAddress),
+    ...optional(t.toTaxId, draft.toTaxId),
+    ...draft.lines.map((line) => `${line.desc || t.untitled} × ${toAmount(line.qty)} @ ${formatTHB(toAmount(line.price))} — ${formatTHB(lineTotal(line))}`),
+    ...taxLines(draft, lang),
+    ...(isPromptPayId(draft.promptPay) ? [`${t.promptPayShort}: ${draft.promptPay}`] : []),
+    ...optional(t.notes, draft.notes),
   ].join("\n");
 }
 
-function taxLines(draft: Draft): string[] {
+function taxLines(draft: Draft, lang: Lang): string[] {
+  const t = TEXT[lang];
   const totals = invoiceTotals(draft);
-  if (!draft.vat && draft.wht === 0) return ["Total: " + formatTHB(totals.due)];
+  if (!draft.vat && draft.wht === 0) return [`${t.textTotal}: ` + formatTHB(totals.due)];
   return [
-    "Subtotal: " + formatTHB(totals.subtotal),
-    ...(draft.vat ? [`VAT ${VAT_RATE}%: ` + formatTHB(totals.vat)] : []),
-    ...(draft.wht ? [`Withholding tax ${draft.wht}%: −` + formatTHB(totals.wht)] : []),
-    "Total due: " + formatTHB(totals.due),
+    `${t.subtotal}: ` + formatTHB(totals.subtotal),
+    ...(draft.vat ? [`${t.vat(VAT_RATE)}: ` + formatTHB(totals.vat)] : []),
+    ...(draft.wht ? [`${t.whtLine(draft.wht)}: −` + formatTHB(totals.wht)] : []),
+    `${t.totalDue}: ` + formatTHB(totals.due),
   ];
 }
 
@@ -107,15 +130,14 @@ function isLine(value: unknown): value is Line {
   return typeof line.id === "string" && typeof line.desc === "string" && typeof line.qty === "number" && typeof line.price === "number";
 }
 
-/** Reads a stored draft; older drafts without number/issued/vat/wht are upgraded. */
+/** Reads a stored draft; fields an older draft does not have start empty. */
 export function parseDraft(raw: string | null): Draft | null {
   if (!raw) return null;
   try {
     const data = JSON.parse(raw.replace(/^\uFEFF/, "")) as Record<string, unknown>;
     if (typeof data !== "object" || data === null || typeof data.from !== "string" || typeof data.to !== "string" || !Array.isArray(data.lines)) return null;
     return {
-      number: typeof data.number === "string" ? data.number : "",
-      issued: typeof data.issued === "string" ? data.issued : "",
+      ...(Object.fromEntries(DETAIL_FIELDS.map((name) => [name, typeof data[name] === "string" ? data[name] : ""])) as Details),
       from: data.from,
       to: data.to,
       // Repeated line ids would collide as React keys and be edited together.
