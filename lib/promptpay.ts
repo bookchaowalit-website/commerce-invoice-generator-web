@@ -26,10 +26,13 @@ function hasValidCheckDigit(id: string): boolean {
   return (11 - (sum % 11)) % 10 === Number(id[12]);
 }
 
-/** The account field for a Thai mobile number (06, 08 or 09 and 8 digits, or the same with +66) or a 13-digit ID; null for anything else. */
+/**
+ * The account field for a Thai mobile number (06, 08 or 09 and 8 digits, or the same with +66; 060 is internet calling) or
+ * a 13-digit ID; null for anything else. A leading + stays, so a foreign number is never read as an ID.
+ */
 function accountField(id: string): string | null {
-  const digits = id.replace(/[\s()+.-]/g, "");
-  const mobile = /^(?:0|66)([689]\d{8})$/.exec(digits);
+  const digits = id.replace(/[\s().-]/g, "");
+  const mobile = /^(?:0|\+?66)((?:6[1-9]|[89]\d)\d{7})$/.exec(digits);
   if (mobile) return field("01", `0066${mobile[1]}`);
   if (/^\d{13}$/.test(digits) && hasValidCheckDigit(digits)) return field("02", digits);
   return null;
