@@ -52,7 +52,7 @@ describe("promptPayPayload", () => {
   });
 
   it("makes no code for a number that is not a Thai mobile, a mistyped 13-digit ID, or an amount EMVCo cannot hold", () => {
-    for (const id of ["", "12345", "1111111111118", "08000000000", "0000000000", "0200000000", "+66 20 000 0000", "0600000000", "+66 60 000 0000", `+${TAX_ID}`, "+55 11 90000-0004", "abc"]) {
+    for (const id of ["", "12345", "1111111111118", "08000000000", "0000000000", "0200000000", "+66 20 000 0000", "0600000000", "0670000000", "0680000000", "0690000000", "+66 60 000 0000", `+${TAX_ID}`, "+55 11 90000-0004", "abc"]) {
       expect(isPromptPayId(id)).toBe(false);
       expect(promptPayPayload(id, 100)).toBeNull();
     }
