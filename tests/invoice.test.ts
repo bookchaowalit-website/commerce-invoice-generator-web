@@ -126,6 +126,11 @@ describe("satang rounding edge cases", () => {
     expect(lineTotal({ qty: 3, price: 1.15 })).toBe(3.45);
   });
 
+  it("keeps the last satang of an amount above ten million million", () => {
+    expect(toAmount(10_000_010_110_000.01)).toBe(10_000_010_110_000.01);
+    expect(formatTHB(lineTotal({ qty: 1, price: 10_000_010_110_000.01 }))).toBe("฿10,000,010,110,000.01");
+  });
+
   it("keeps totals on whole satang for a VAT + WHT invoice", () => {
     const totals = invoiceTotals({ lines: [{ id: "a", desc: "", qty: 0.5, price: 2.01 }], vat: true, wht: 3 });
     expect(totals).toEqual({ subtotal: 1.01, vat: 0.07, wht: 0.03, due: 1.05 });
