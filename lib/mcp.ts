@@ -41,7 +41,9 @@ function error(id: JsonRpcId, code: number, message: string): JsonRpcResponse {
 export function handleRpc(body: unknown, app: AppDescriptor): JsonRpcResponse | null {
   if (!isRequest(body)) return error(null, -32600, "Invalid Request");
   const id = body.id ?? null;
-  const isNotification = body.id === undefined;
+
+  // A request without an id is a notification: it gets no reply, whatever its method.
+  if (body.id === undefined) return null;
 
   switch (body.method) {
     case "initialize":
@@ -60,7 +62,6 @@ export function handleRpc(body: unknown, app: AppDescriptor): JsonRpcResponse | 
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(app) }] } };
     }
     default:
-      if (isNotification) return null;
       return error(id, -32601, `Method not found: ${body.method}`);
   }
 }
