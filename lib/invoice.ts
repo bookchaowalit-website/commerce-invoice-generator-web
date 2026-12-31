@@ -21,10 +21,12 @@ export type Totals = { subtotal: number; vat: number; wht: number; due: number }
  * floats: 1.005 * 100 is 100.49999999999999, so 1.005 became 1.00 and a line
  * of 0.5 × 2.01 (exactly 1.005) was billed 1.00 instead of 1.01. Rounding the
  * scaled value to 15 significant digits first removes that representation
- * error before the half-up step.
+ * error before the half-up step. From a million million satang times a thousand
+ * the whole satang alone take 16 digits, so there that step would drop one.
  */
 export function roundSatang(value: number): number {
-  return Math.round(Number((value * 100).toPrecision(15))) / 100;
+  const satang = value * 100;
+  return Math.round(satang < 1e15 ? Number(satang.toPrecision(15)) : satang) / 100;
 }
 
 /**
